@@ -1,0 +1,76 @@
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { InquiryForm } from '../components/InquiryForm'
+import { Meta } from '../components/Meta'
+import { Todo } from '../components/Todo'
+import { contactAside, site } from '../content'
+
+const tabs = [
+  { id: 'contact', label: 'Message' },
+  { id: 'quote', label: 'Quote' },
+] as const
+
+export default function Contact() {
+  const [tab, setTab] = useState<(typeof tabs)[number]['id']>('contact')
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+
+  function onKey(e: KeyboardEvent, i: number) {
+    const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null
+    if (next === null) return
+    e.preventDefault()
+    const j = (next + tabs.length) % tabs.length
+    setTab(tabs[j]!.id)
+    refs.current[j]?.focus()
+  }
+
+  return (
+    <div className="container">
+      <Meta title="Contact | Arihu IT Solutions" description="Send Arihu IT Solutions a message or request a quote." />
+      <div className="page-head">
+        <h1>Contact us</h1>
+      </div>
+      <div className="section-tight contact-grid">
+      <section>
+        <div role="tablist" aria-label="Type of inquiry" className="tabs">
+          {tabs.map((t, i) => (
+            <button
+              key={t.id}
+              ref={(el) => {
+                refs.current[i] = el
+              }}
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`panel-${t.id}`}
+              tabIndex={tab === t.id ? 0 : -1}
+              onClick={() => setTab(t.id)}
+              onKeyDown={(e) => onKey(e, i)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {tabs.map((t) => (
+          <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id}>
+            <InquiryForm kind={t.id} />
+          </div>
+        ))}
+      </section>
+      <aside aria-label="Contact details">
+        <h2>Contact details</h2>
+        <ul style={{ listStyle: 'none', padding: 0 }}>
+          <li>Phone: <Todo>{site.contact.phone}</Todo></li>
+          <li>Email: <Todo>{site.contact.email}</Todo></li>
+          <li>Address: <Todo>{site.contact.address}</Todo></li>
+          <li>Facebook: <Todo>{site.contact.facebook}</Todo></li>
+        </ul>
+        <h2>What happens next</h2>
+        <ol>
+          {contactAside.next.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ol>
+      </aside>
+      </div>
+    </div>
+  )
+}

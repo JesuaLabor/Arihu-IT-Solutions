@@ -1,0 +1,166 @@
+# Arihu IT Solutions website: requirements
+
+Status: approved scope. This document restates the approved plan as testable criteria.
+
+## 1. Product summary
+
+Arihu IT Solutions is a Philippine IT company (prices in PHP; serves schools, barangays and LGUs). The public website lets visitors learn about services (including the real Tabulation Solutions product), send a contact message or quote request, book a 30-minute consultation, and ask an AI chat assistant questions about Arihu. There is no client login. Staff work leads and bookings in the Django admin. Stack: Django REST + React (Vite, TypeScript) + PostgreSQL, run locally with `docker compose up`.
+
+### Out of scope
+
+Client portal and logins; dark/light toggle; CMS or blog; .ics calendar invites; holiday blackout dates; storing chat transcripts; PWA/offline; prerendering/SSR for SEO; production deployment.
+
+### User roles
+
+- **Visitor**: anonymous public user (prospective client or customer).
+- **Staff**: authenticated Django admin user. Created via `createsuperuser`/admin.
+
+Priority: **M** = Must, **S** = Should.
+
+## 2. User stories and acceptance criteria
+
+### 2.1 Pages and brand
+
+**US-PAGE-1 (M)** As a visitor, I want clear Home, Services, About, Contact, Book and Privacy pages, so that I can understand Arihu and act.
+
+- AC-PAGE-1: Routes `/`, `/services`, `/about`, `/contact`, `/book`, `/privacy` each render with a header, footer, and a unique `<title>` and `<meta name="description">`.
+- AC-PAGE-2: Home contains hero, services grid, "why Arihu", process steps and a call to action, and contains no testimonials, client logos or statistics.
+- AC-PAGE-3: Services lists managed IT, cloud and infrastructure, custom software, cybersecurity, and Tabulation Solutions. Tabulation shows Basic PHP 3k-6k, Standard PHP 8k-15k, Premium PHP 20k-40k+, the add-ons from the pricing doc, and a "Request a demo" CTA that leads to `/book` with topic "tabulation demo" preselected. The other four services are marked TODO in `src/content.ts`.
+- AC-PAGE-4: About shows draft text; every unconfirmed fact is marked TODO. Contact details (phone, email, Facebook) are TODO placeholders unless the user confirms real ones.
+- AC-PAGE-5: Contact has "message" and "quote" tabs (see 2.2). Book shows the slot picker grouped by day, then the details form (see 2.3).
+- AC-PAGE-6: Privacy states what is collected (inquiry, booking, chat messages in transit), why, that chats are not stored, and who receives the data.
+- AC-PAGE-7: Given an unknown URL, when visited, then the 404 page renders with a link home and the SPA does not blank.
+- AC-PAGE-8: Header nav and a lime "Book a consultation" button are on every page; the footer links Privacy.
+
+**US-BRAND-1 (M)** As the company, I want the site to follow the brand guide, so that it is recognisable.
+
+- AC-BRAND-1: CSS variables define Cyber Lime #8CE600, Anthracite #262A30, Obsidian #14181D, Off-White #F8F9FA and White; no other brand colours are hard-coded.
+- AC-BRAND-2: Headings and the brand name use Montserrat 700/500; body uses Inter 400/500. Both are self-hosted (@fontsource), with no requests to Google Fonts (check the network tab).
+- AC-BRAND-3: No lime text on a light background. Lime appears as fill, border or icon only, or as text on Obsidian/Anthracite (header lockup "IT Solutions").
+- AC-BRAND-4: No shadows on the logo mark. The header lockup is at least 150 px wide. `favicon.svg` is the cube emblem and is legible at 16 px.
+- AC-BRAND-5: The logo uses the SVG polygons only; the wordmark "Arihu / IT Solutions" is HTML text, not SVG `<text>`. Visual check against Figure 1 of the brand PDF.
+
+**US-A11Y-1 (M)** As a visitor using a keyboard or assistive tech, I want an accessible site.
+
+- AC-A11Y-1: Every form input has a programmatically associated visible `<label>`.
+- AC-A11Y-2: All interactive elements, including tabs, slot buttons and the chat widget, are operable by keyboard alone and show a visible focus indicator.
+- AC-A11Y-3: Form errors and streamed chat replies are announced through an `aria-live` region.
+- AC-A11Y-4: Touch targets are at least 44x44 px at a 375 px viewport.
+- AC-A11Y-5: The axe check (`@axe-core/playwright`) reports zero violations on every page, including 404.
+- AC-A11Y-6: The layout works at 375 px width with no horizontal scroll.
+
+### 2.2 Contact and quote forms
+
+**US-INQ-1 (M)** As a visitor, I want to send a message or request a quote, so that Arihu contacts me.
+
+- AC-INQ-1: Contact form fields are name, email, phone (optional), company (optional), service (optional) and message. The quote form adds a budget range (PHP choices). Both require consent.
+- AC-INQ-2: Given valid input and consent, when submitted, then the API returns 201 `{id}`, an Inquiry (kind contact|quote, status new) is saved, and the UI shows a success state and clears the form.
+- AC-INQ-3: Given a missing or blank name, email or message, an invalid email, or an over-length field (per serializer caps), when submitted, then the API returns 400 with per-field errors, and the UI shows the errors inline next to the field.
+- AC-INQ-4: Given consent is not ticked, then the API returns 400 (`consent`) and the client blocks submit with an inline error. The consent text links to `/privacy`.
+- AC-INQ-5: Client-side validation uses the same rules as the serializer (same required fields and caps).
+- AC-INQ-6: Given the hidden `website` honeypot is filled, then the API returns a fake 201 and nothing is saved and no email is sent. The field is not reachable by keyboard or screen reader.
+- AC-INQ-7: Given more than 5 inquiry POSTs per hour from one client IP (real client IP behind nginx, `NUM_PROXIES=1`), then the 6th returns 429 and the UI shows a "try again later" message.
+- AC-INQ-8: Given a saved inquiry, then a staff alert email is sent to `STAFF_EMAIL` (visible in Mailpit) with the kind, name, email and message.
+- AC-INQ-9: While submitting, the submit button is disabled and shows loading. On a network or 5xx error, the UI shows an error message and keeps the user's input.
+- AC-INQ-10: Public inquiry endpoints need no login or CSRF token.
+- AC-INQ-11: A non-empty `budget` on a contact (non-quote) inquiry returns 400. Optional strings are omitted or `""`; `null` returns 400.
+- AC-INQ-12: Public endpoints accept JSON only; other content types return 415.
+- AC-INQ-13: Emails are sent after the database commit; a mail failure is logged and the response stays 201.
+
+### 2.3 Consultation booking
+
+**US-BOOK-1 (M)** As a visitor, I want to pick a free 30-minute slot, so that I can meet Arihu.
+
+- AC-BOOK-1: `GET /api/slots/` returns free 30-minute slots for the next 14 days, built from staff AvailabilityRules, excluding past times and confirmed bookings.
+- AC-BOOK-2: Given the default seed (Mon-Fri 09:00-17:00 Asia/Manila), when slots are requested on a weekday, then 16 slots appear per day, none on Sat/Sun, and none beyond 14 days.
+- AC-BOOK-3: The UI shows slots grouped by day in the visitor's browser time zone, and labels that time zone.
+- AC-BOOK-4: With no available slots, the UI shows an empty state pointing to `/contact`. While loading and on error, the UI shows loading and error states.
+- AC-BOOK-5: The booking form takes the selected slot, name, email, phone (optional), company (optional), topic (service key including "tabulation demo"), notes (optional) and consent (required). The same validation and consent rules apply as AC-INQ-3 and AC-INQ-4.
+
+**US-BOOK-2 (M)** As a visitor, I want my booking confirmed, so that I know it is reserved.
+
+- AC-BOOK-6: Given a valid free slot, when submitted, then the API returns 201, a Booking (status confirmed, start in UTC) is saved, the UI shows a confirmation with the slot time in the visitor's time zone, and the slot no longer appears in `/api/slots/`.
+- AC-BOOK-7: Given a start that is not a valid slot (bad format, off the 30-minute grid, outside availability hours, in the past, or beyond 14 days), then the API returns 400 and no booking is created. Given a valid slot that already has a confirmed booking (sequential or concurrent), then the API returns 409. Validation uses the shared slots module (`candidate_slots` for the 400 cases, the confirmed-booking check for 409).
+- AC-BOOK-8: Given two concurrent requests for the same slot, then exactly one gets 201 and the other gets 409, and the UI shows "slot just taken, pick another" and refreshes the slots. Only one confirmed booking exists per start (partial unique constraint).
+- AC-BOOK-9: Given a cancelled booking, then its slot becomes available again.
+- AC-BOOK-10: On success, a confirmation email goes to the visitor and an alert goes to staff. Both show the time in Asia/Manila (with the zone named).
+- AC-BOOK-11: More than 5 booking POSTs per hour from one client returns 429.
+- AC-BOOK-12: Bookings carry the same `website` honeypot as inquiries: a filled honeypot returns a fake 201 `{id: 0, start}` and saves nothing.
+- AC-BOOK-13: `/book?topic=tabulation_demo` preselects the "tabulation demo" topic (target of the Services "Request a demo" CTA).
+
+### 2.4 AI chat assistant
+
+**US-CHAT-1 (M)** As a visitor, I want to ask questions about Arihu in a chat widget, so that I get quick answers.
+
+- AC-CHAT-1: A chat widget is available on every page, opens and closes by keyboard (Enter/Space/Esc), moves focus into the panel when opened, and returns focus to the launcher when closed.
+- AC-CHAT-2: Given a user message, when sent, then the reply streams incrementally (SSE `data:` lines, then `event: done`) and is rendered progressively in an `aria-live` region.
+- AC-CHAT-3: The assistant answers only about Arihu (services, tabulation packages, process). Off-topic requests get a polite decline. When unsure, it says so.
+- AC-CHAT-4: The assistant directs users to `/contact` for quotes and `/book` for consultations. It never claims to have booked, quoted or scheduled anything.
+- AC-CHAT-5: Input limits are enforced server-side: roles are only `user` or `assistant`; at most 10 messages; at most 1000 characters per user message, 5000 per assistant message and 12000 in total; the last message must be from `user`; leading assistant messages are dropped by the server. A violation returns 400 and the model is not called. The frontend sends at most the last 10 messages, trimmed from the oldest so the total stays at or under 12000 characters (never the UI-only greeting) and does not send `Accept: text/event-stream` on its own.
+- AC-CHAT-6: Given no `ANTHROPIC_API_KEY`, then the API returns 503 `{detail}` and the widget shows an offline message that links to `/contact`. The rest of the site is unaffected.
+- AC-CHAT-7: Given the model refuses (`stop_reason == "refusal"`), then the stream delivers the fixed message "I can't help with that. Please use the contact form" as plain text.
+- AC-CHAT-8: Given an upstream SDK error (rate limit, status, connection), then the client gets a generic "chat unavailable" message with no internal detail, and the error is logged with the request ID.
+- AC-CHAT-9: More than 30 chat requests per hour from one client returns 429 and the widget shows a "try again later" message.
+- AC-CHAT-10: Chat messages are not persisted (no chat table; no message content in logs).
+- AC-CHAT-11: The API key is read from backend env only and never appears in the frontend bundle or in any response.
+- AC-CHAT-12: The chat model is read from env `CHAT_MODEL` (default `claude-opus-5-5`). Changing it needs no code change.
+
+### 2.5 Staff back-office (Django admin)
+
+**US-ADM-1 (M)** As staff, I want to manage inquiries, so that I can follow up.
+
+- AC-ADM-1: Given a staff login at `/admin`, the inquiry list shows kind, name, email, company, status and created date; it filters by kind and status and searches by name, email and company.
+- AC-ADM-2: Staff can change an inquiry's status among new, in_progress and closed and save it.
+
+**US-ADM-2 (M)** As staff, I want to manage bookings and availability.
+
+- AC-ADM-3: The booking list shows start (shown in Asia/Manila), name, email, topic and status, and filters by status.
+- AC-ADM-4: Staff can cancel a booking by setting its status to cancelled; the slot reappears per AC-BOOK-9.
+- AC-ADM-5: Staff can add, edit and delete AvailabilityRules (weekday, start time, end time); changes take effect on the next `/api/slots/` call.
+- AC-ADM-6: A seed command creates the default rules Mon-Fri 09:00-17:00 and is safe to run twice (no duplicates).
+- AC-ADM-7 (S): The admin is reachable only with a staff login; anonymous users are redirected to the login page.
+
+### 2.6 Choice of AI provider for the chat
+
+**US-CHAT-2 (M)** As the owner, I want to run the chat assistant on Claude, Google Gemini or xAI Grok (or another OpenAI-compatible provider) by changing `.env` only, so that I can pick on cost and quality.
+
+- AC-PROV-1: `CHAT_PROVIDER` selects the provider: `anthropic` (default), `gemini`, `grok` or `openai_compatible`. An unknown value makes the chat return 503 and logs a warning; the rest of the site is unaffected.
+- AC-PROV-2: Each provider reads its own key: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, or `CHAT_API_KEY` for `openai_compatible`. If the selected provider's key is empty, the chat returns 503 (offline message), exactly as today.
+- AC-PROV-3: `CHAT_MODEL` overrides the model. When it is empty the defaults are `claude-opus-5-5` (anthropic), `gemini-flash-latest` (gemini) and `grok-4.7-latest` (grok). `openai_compatible` requires both `CHAT_BASE_URL` and `CHAT_MODEL`; if either is missing the chat returns 503.
+- AC-PROV-4: `gemini` uses base URL `https://generativelanguage.googleapis.com/v1beta/openai/` and `grok` uses `https://api.x.ai/v1`, both through the OpenAI-compatible Chat Completions API.
+- AC-PROV-5: On every provider the browser sees the same contract: the same request validation and limits (400s), throttles (429), SSE frames (`data:` text, then exactly one `event: done` or `event: error`), and the same fixed refusal message when the provider stops for a content filter. The frontend needs no provider-specific code.
+- AC-PROV-6: The same frozen system prompt is sent to every provider. Provider errors are logged by error class and request id only (no message content, no key) and reach the visitor as the generic "chat unavailable" error.
+- AC-PROV-7: The privacy page names the possible AI providers (Anthropic, Google, xAI) and has a TODO for the owner to state the one in use.
+- AC-PROV-8: Existing Anthropic behaviour is unchanged (model, effort, prompt caching, refusal fallback, caps, timeouts).
+
+## 3. Non-functional requirements
+
+**Security**
+- NFR-SEC-1: Secrets (`SECRET_KEY`, DB password, `ANTHROPIC_API_KEY`) come only from env. `.env` is git-ignored; `.env.example` holds placeholders only.
+- NFR-SEC-2: `DEBUG` is off in docker-compose. `ALLOWED_HOSTS` is set explicitly and requests with a foreign Host header are rejected.
+- NFR-SEC-3: Public endpoints enforce length caps and throttles (inquiries 5/h, bookings 5/h, chat 30/h) using the real client IP behind nginx.
+- NFR-SEC-4: There is a single origin (nginx proxies `/api/` and `/admin/`); no wildcard CORS.
+
+**Privacy (PH Data Privacy Act)**
+- NFR-PRIV-1: Explicit consent is stored (`consent=true`) with each inquiry and booking, and the consent text links to the privacy page.
+- NFR-PRIV-2: The privacy page matches actual behaviour (AC-PAGE-6).
+- NFR-PRIV-3: No PII (names, emails, phones, message or chat content) is written to application logs. Log request IDs and error classes only.
+- NFR-PRIV-4: Fonts are self-hosted so visitor IPs are not sent to third parties. Chat text goes only to the one configured AI provider (CHAT_PROVIDER), and the privacy page names it and says the text may be processed outside the Philippines.
+
+**Performance**
+- NFR-PERF-1: Chat streaming does not block the site. With 8+ open chat streams, `/api/slots/` and page loads still respond (gunicorn gthread, 8 threads; nginx `proxy_buffering off` on `/api/chat/`).
+- NFR-PERF-2: The first token of a chat reply is shown as it arrives. There is no full buffering.
+- NFR-PERF-3 (S): Pages are usable on a mobile connection. Target for the built bundle is a Lighthouse performance score of 80 or more on the Home page (manual check).
+
+**Run and quality**
+- NFR-RUN-1: `docker compose up --build` starts db, backend, web and mailpit, and the site works at http://localhost:8080 with mail at http://localhost:8025.
+- NFR-RUN-2: Backend tests run with `pytest` without Docker (SQLite fallback). The Anthropic client is mocked and no test spends API money.
+- NFR-RUN-3: Frontend `lint`, `typecheck` and `npm test` pass. Playwright covers the quote, contact and booking flows, chat offline, chat streaming (mocked via `page.route`) and axe on every page.
+- NFR-RUN-4: All visible copy and TODO markers live in `src/content.ts` (and `chat/prompt.py` for the assistant) so the user can edit them.
+
+## 4. Open questions (none blocking)
+
+1. Chat model: default `claude-opus-5-5` (higher cost) or `claude-haiku-5-5` (much cheaper). Default: keep opus-5-5; switchable via `CHAT_MODEL`.
+2. Contact details: use the phone, email and Facebook from the tabulation pricing doc instead of TODO placeholders? Default: keep TODO placeholders.
+3. Refusal fallback (retry on a fallback model) is on by default. Default: on.
+4. Spam throttle of 5/hour per IP can block several people behind one school or LGU NAT. Default: keep 5/hour.

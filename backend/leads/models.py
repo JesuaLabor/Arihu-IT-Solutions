@@ -1,0 +1,48 @@
+from django.db import models
+
+
+class Service(models.TextChoices):
+    MANAGED_IT = "managed_it", "Managed IT services"
+    CLOUD = "cloud", "Cloud and infrastructure"
+    SOFTWARE = "software", "Custom software development"
+    CYBERSECURITY = "cybersecurity", "Cybersecurity"
+    TABULATION = "tabulation", "Tabulation Solutions"
+    OTHER = "other", "Other"
+
+
+class Budget(models.TextChoices):
+    UNDER_50K = "under_50k", "Under ₱50,000"
+    B50K_200K = "50k_200k", "₱50,000 to ₱200,000"
+    B200K_500K = "200k_500k", "₱200,000 to ₱500,000"
+    OVER_500K = "over_500k", "Over ₱500,000"
+    NOT_SURE = "not_sure", "Not sure yet"
+
+
+class Inquiry(models.Model):
+    class Kind(models.TextChoices):
+        CONTACT = "contact", "Contact"
+        QUOTE = "quote", "Quote"
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        IN_PROGRESS = "in_progress", "In progress"
+        CLOSED = "closed", "Closed"
+
+    kind = models.CharField(max_length=10, choices=Kind)
+    name = models.CharField(max_length=100)
+    email = models.EmailField(max_length=254)
+    phone = models.CharField(max_length=30, blank=True, default="")
+    company = models.CharField(max_length=150, blank=True, default="")
+    service = models.CharField(max_length=20, choices=Service, blank=True, default="")
+    budget = models.CharField(max_length=20, choices=Budget, blank=True, default="")
+    message = models.TextField()
+    consent = models.BooleanField()
+    status = models.CharField(max_length=20, choices=Status, default=Status.NEW)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name_plural = "inquiries"
+
+    def __str__(self) -> str:
+        return f"{self.kind} #{self.pk}"
