@@ -48,7 +48,7 @@ def run(client, c):
 @pytest.mark.parametrize(
     ("provider", "setting", "model", "base_url"),
     [
-        ("anthropic", "ANTHROPIC_API_KEY", "claude-opus-5-5", None),
+        ("anthropic", "ANTHROPIC_API_KEY", "claude-opus-5-6", None),
         ("gemini", "GEMINI_API_KEY", "gemini-flash-latest", GEMINI_URL),
         ("grok", "XAI_API_KEY", "grok-4.7-latest", "https://api.x.ai/v1"),
     ],

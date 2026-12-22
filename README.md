@@ -53,7 +53,7 @@ Pick one provider in `.env` with `CHAT_PROVIDER`. You only need that provider's 
 
 | Provider | `CHAT_PROVIDER` | Key variable | Default model | Get a key |
 |----------|-----------------|--------------|---------------|-----------|
-| Claude (default) | `anthropic` | `ANTHROPIC_API_KEY` | `claude-opus-5-5` (low effort) | https://console.anthropic.com |
+| Claude (default) | `anthropic` | `ANTHROPIC_API_KEY` | `claude-opus-5-6` (low effort) | https://console.anthropic.com |
 | Google Gemini | `gemini` | `GEMINI_API_KEY` | `gemini-flash-latest` | https://aistudio.google.com/apikey |
 | xAI Grok | `grok` | `XAI_API_KEY` | `grok-4.7-latest` | https://console.x.ai |
 | Other OpenAI-compatible | `openai_compatible` | `CHAT_API_KEY` | none | your provider |

@@ -103,7 +103,7 @@ Priority: **M** = Must, **S** = Should.
 - AC-CHAT-9: More than 30 chat requests per hour from one client returns 429 and the widget shows a "try again later" message.
 - AC-CHAT-10: Chat messages are not persisted (no chat table; no message content in logs).
 - AC-CHAT-11: The API key is read from backend env only and never appears in the frontend bundle or in any response.
-- AC-CHAT-12: The chat model is read from env `CHAT_MODEL` (default `claude-opus-5-5`). Changing it needs no code change.
+- AC-CHAT-12: The chat model is read from env `CHAT_MODEL` (default `claude-opus-5-6`). Changing it needs no code change.
 
 ### 2.5 Staff back-office (Django admin)
 
@@ -126,7 +126,7 @@ Priority: **M** = Must, **S** = Should.
 
 - AC-PROV-1: `CHAT_PROVIDER` selects the provider: `anthropic` (default), `gemini`, `grok` or `openai_compatible`. An unknown value makes the chat return 503 and logs a warning; the rest of the site is unaffected.
 - AC-PROV-2: Each provider reads its own key: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, or `CHAT_API_KEY` for `openai_compatible`. If the selected provider's key is empty, the chat returns 503 (offline message), exactly as today.
-- AC-PROV-3: `CHAT_MODEL` overrides the model. When it is empty the defaults are `claude-opus-5-5` (anthropic), `gemini-flash-latest` (gemini) and `grok-4.7-latest` (grok). `openai_compatible` requires both `CHAT_BASE_URL` and `CHAT_MODEL`; if either is missing the chat returns 503.
+- AC-PROV-3: `CHAT_MODEL` overrides the model. When it is empty the defaults are `claude-opus-5-6` (anthropic), `gemini-flash-latest` (gemini) and `grok-4.7-latest` (grok). `openai_compatible` requires both `CHAT_BASE_URL` and `CHAT_MODEL`; if either is missing the chat returns 503.
 - AC-PROV-4: `gemini` uses base URL `https://generativelanguage.googleapis.com/v1beta/openai/` and `grok` uses `https://api.x.ai/v1`, both through the OpenAI-compatible Chat Completions API.
 - AC-PROV-5: On every provider the browser sees the same contract: the same request validation and limits (400s), throttles (429), SSE frames (`data:` text, then exactly one `event: done` or `event: error`), and the same fixed refusal message when the provider stops for a content filter. The frontend needs no provider-specific code.
 - AC-PROV-6: The same frozen system prompt is sent to every provider. Provider errors are logged by error class and request id only (no message content, no key) and reach the visitor as the generic "chat unavailable" error.
@@ -160,7 +160,7 @@ Priority: **M** = Must, **S** = Should.
 
 ## 4. Open questions (none blocking)
 
-1. Chat model: default `claude-opus-5-5` (higher cost) or `claude-haiku-5-5` (much cheaper). Default: keep opus-5-5; switchable via `CHAT_MODEL`.
+1. Chat model: decided 2026-12-23, the owner chose `claude-opus-5-6` (Claude Opus 5.6, $4 / $20 per 1M input / output tokens) as the default. `claude-haiku-5-5` is much cheaper; switchable via `CHAT_MODEL`.
 2. Contact details: use the phone, email and Facebook from the tabulation pricing doc instead of TODO placeholders? Default: keep TODO placeholders.
 3. Refusal fallback (retry on a fallback model) is on by default. Default: on.
 4. Spam throttle of 5/hour per IP can block several people behind one school or LGU NAT. Default: keep 5/hour.

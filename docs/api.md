@@ -238,7 +238,7 @@ Frontend parsing:
 
 | `CHAT_PROVIDER` | Key env var | Base URL | Default `CHAT_MODEL` | SDK |
 |---|---|---|---|---|
-| `anthropic` (default) | `ANTHROPIC_API_KEY` | Anthropic API | `claude-opus-5-5` | `anthropic` (Messages API, streaming, prompt caching, refusal fallback, effort low) |
+| `anthropic` (default) | `ANTHROPIC_API_KEY` | Anthropic API | `claude-opus-5-6` | `anthropic` (Messages API, streaming, prompt caching, refusal fallback, effort low) |
 | `gemini` | `GEMINI_API_KEY` | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-flash-latest` | `openai` (Chat Completions, `stream=True`) |
 | `grok` | `XAI_API_KEY` | `https://api.x.ai/v1` | `grok-4.7-latest` | `openai` |
 | `openai_compatible` | `CHAT_API_KEY` | `CHAT_BASE_URL` (required) | none, `CHAT_MODEL` required | `openai` |

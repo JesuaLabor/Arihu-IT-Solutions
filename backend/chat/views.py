@@ -23,7 +23,7 @@ TOTAL_LIMIT = 12000
 # shortcut: the *-latest aliases (gemini-flash-latest, grok-4.7-latest) move over time, pin an exact
 # model via CHAT_MODEL when stability matters.
 PROVIDERS = {
-    "anthropic": (None, "ANTHROPIC_API_KEY", "claude-opus-5-5", {}),
+    "anthropic": (None, "ANTHROPIC_API_KEY", "claude-opus-5-6", {}),
     "gemini": (
         "https://generativelanguage.googleapis.com/v1beta/openai/",
         "GEMINI_API_KEY",

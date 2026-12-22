@@ -43,7 +43,7 @@ Three devs build in parallel without seeing each other's work. Everything you ne
 | `DEFAULT_FROM_EMAIL` / `STAFF_EMAIL` | `no-reply@arihu.example` / `staff@arihu.example` | from `.env` | |
 | `TIME_ZONE` | `Asia/Manila` | same | `USE_TZ = True` |
 | `ANTHROPIC_API_KEY` | empty → chat 503 | empty in `.env.example` | backend only; the offline e2e relies on it being empty |
-| `CHAT_MODEL` | `claude-opus-5-5` | same | |
+| `CHAT_MODEL` | empty (provider default; `claude-opus-5-6` for anthropic) | same | |
 | `NUM_PROXIES` | `1` (int) | `1` | goes to `REST_FRAMEWORK["NUM_PROXIES"]` |
 
 **DRF and static files:**
