@@ -9,7 +9,7 @@ import Projects from './Projects'
 afterEach(() => vi.unstubAllGlobals())
 
 const project = (id: number, over: Partial<Project> = {}): Project => ({
-  id, title: `Project ${id}`, service: 'cloud', summary: 'What we did.', image: `/media/projects/${id}.webp`, image_alt: `Picture ${id}`, client: '', year: null, link: '', ...over,
+  id, slug: `project-${id}`, title: `Project ${id}`, service: 'cloud', summary: 'What we did.', image: `/media/projects/${id}.webp`, image_alt: `Picture ${id}`, client: '', year: null, link: '', ...over,
 })
 const answer = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
 
@@ -46,7 +46,9 @@ it('lists the projects in the order given and links only to web addresses', asyn
   ])
   expect((await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent)).toEqual(['Project 2', 'Project 1', 'Project 3'])
   expect(screen.getByRole('img', { name: 'Picture 2' })).toHaveAttribute('src', '/media/projects/2.webp')
-  const links = screen.getAllByRole('link')
+  for (const id of [1, 2, 3]) expect(screen.getByRole('link', { name: `Project ${id}` })).toHaveAttribute('href', `/projects/project-${id}`)
+  // one link to each project's page, and only the web address leads out
+  const links = screen.getAllByRole('link').filter((l) => !l.getAttribute('href')!.startsWith('/'))
   expect(links).toHaveLength(1)
   expect(links[0]).toHaveAccessibleName('Visit example.com, Project 2')
   expect(links[0]).toHaveAttribute('href', 'https://www.example.com/work')
@@ -56,7 +58,7 @@ it('renders where URL.canParse is missing (Safari 16)', async () => {
   vi.stubGlobal('URL', Object.assign(class extends URL {}, { canParse: undefined }))
   open(200, [project(1, { link: 'https://example.com' }), project(2, { link: 'not an address' })])
   expect(await screen.findByRole('link', { name: 'Visit example.com, Project 1' })).toBeInTheDocument()
-  expect(screen.getAllByRole('link')).toHaveLength(1)
+  expect(screen.getAllByRole('link')).toHaveLength(3) // two titles, one address
 })
 
 it.each([

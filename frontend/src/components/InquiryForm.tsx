@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { postInquiry, type BudgetKey, type ServiceKey } from '../api'
-import { budgetOptions, serviceOptions } from '../content'
+import { postInquiry, type BudgetKey, type Project, type ServiceKey } from '../api'
+import { budgetOptions, projectPage, serviceOptions } from '../content'
 import { validatePerson, validateText, type Errors } from '../validation'
 import { AreaField, Consent, ErrorSummary, Honeypot, SelectField, TextField } from './Fields'
 import { useSubmit } from './useSubmit'
@@ -8,7 +8,7 @@ import { useSubmit } from './useSubmit'
 const fieldNames = ['name', 'email', 'phone', 'company', 'service', 'budget', 'message', 'consent']
 const empty = { name: '', email: '', phone: '', company: '', service: '', budget: '', message: '', consent: false, website: '' }
 
-export function InquiryForm({ kind }: { kind: 'contact' | 'quote' }) {
+export function InquiryForm({ kind, project }: { kind: 'contact' | 'quote'; project?: Project }) {
   const [v, setV] = useState(empty)
   const { status, setStatus, errors, setErrors, general, setGeneral, run } = useSubmit(fieldNames)
   const okBox = useRef<HTMLDivElement>(null)
@@ -17,6 +17,23 @@ export function InquiryForm({ kind }: { kind: 'contact' | 'quote' }) {
   }, [status])
   const set = <K extends keyof typeof empty>(k: K) => (x: (typeof empty)[K]) => setV((p) => ({ ...p, [k]: x }))
   const busy = status === 'submitting'
+  // removed by the visitor, or already sent: it does not come back
+  const [dropped, setDropped] = useState(false)
+  const about = dropped ? undefined : project
+  const form = useRef<HTMLFormElement>(null)
+  // a starting point only, filled in once when the project arrives: what the visitor has typed or chosen stays
+  const [started, setStarted] = useState(false)
+  if (about && !started) {
+    setStarted(true)
+    setV((p) => ({ ...p, service: p.service || about.service, message: p.message || projectPage.message(about.title) }))
+  }
+
+  function remove() {
+    if (!about) return
+    setV((p) => (p.message === projectPage.message(about.title) ? { ...p, message: '' } : p))
+    setDropped(true)
+    form.current?.querySelector('input')?.focus() // the button is about to go
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -39,9 +56,13 @@ export function InquiryForm({ kind }: { kind: 'contact' | 'quote' }) {
         message: v.message.trim(),
         consent: v.consent,
         website: v.website,
+        project: about?.slug ?? '',
       }),
     )
-    if (ok) setV(empty)
+    if (ok) {
+      setDropped(true) // also ignores a project that is still loading
+      setV(empty)
+    }
   }
 
   if (status === 'success')
@@ -57,8 +78,16 @@ export function InquiryForm({ kind }: { kind: 'contact' | 'quote' }) {
     )
 
   return (
-    <form className="form" onSubmit={onSubmit} noValidate aria-label={kind === 'quote' ? 'Request a quote' : 'Send a message'}>
+    <form ref={form} className="form" onSubmit={onSubmit} noValidate aria-label={kind === 'quote' ? 'Request a quote' : 'Send a message'}>
       <ErrorSummary errors={errors} fields={fieldNames} general={general} />
+      {about && (
+        <div className="about-project">
+          <p>{projectPage.about(about.title)}</p>
+          <button type="button" className="btn btn-sm" aria-label={projectPage.removeLabel(about.title)} onClick={remove}>
+            {projectPage.remove}
+          </button>
+        </div>
+      )}
       <TextField label="Name" required value={v.name} onChange={set('name')} error={errors.name} autoComplete="name" />
       <TextField label="Email" required type="email" value={v.email} onChange={set('email')} error={errors.email} autoComplete="email" />
       <TextField label="Phone" type="tel" value={v.phone} onChange={set('phone')} error={errors.phone} autoComplete="tel" />

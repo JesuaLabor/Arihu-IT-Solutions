@@ -1,4 +1,5 @@
 import logging
+import re
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -8,6 +9,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+
+from projects.models import Project
 
 from .models import Budget, Inquiry, Service
 
@@ -22,12 +25,22 @@ class InquirySerializer(serializers.ModelSerializer):
     service = serializers.ChoiceField(Service.choices, required=False, allow_blank=True)
     budget = serializers.ChoiceField(Budget.choices, required=False, allow_blank=True)
     message = serializers.CharField(max_length=5000)
+    # Not a CharField or a SlugRelatedField: a bad or stale slug must never block a message.
+    project = serializers.JSONField(required=False)
 
     class Meta:
         model = Inquiry
         fields = [
             "kind", "name", "email", "phone", "company", "service", "budget", "message", "consent",
+            "project",
         ]  # fmt: skip
+
+    def validate_project(self, value) -> Project | None:
+        slug = value.strip() if isinstance(value, str) else ""
+        # The pattern first: Postgres errors on a NUL byte in a query.
+        if not re.fullmatch(r"[a-z0-9-]+", slug):
+            return None
+        return Project.objects.filter(published=True, slug=slug).first()
 
     def validate_consent(self, value: bool) -> bool:
         if value is not True:
@@ -44,11 +57,12 @@ class InquirySerializer(serializers.ModelSerializer):
 
 def notify_staff(inquiry_id: int) -> None:
     try:
-        i = Inquiry.objects.get(pk=inquiry_id)
+        i = Inquiry.objects.select_related("project").get(pk=inquiry_id)
         send_mail(
             f"New {i.kind} inquiry #{i.pk}",
             f"From: {i.name} <{i.email}>\nPhone: {i.phone}\nCompany: {i.company}\n"
-            f"Service: {i.service}\nBudget: {i.budget}\n\n{i.message}",
+            f"Service: {i.service}\nBudget: {i.budget}\n"
+            f"Project: {i.project.title if i.project else ''}\n\n{i.message}",
             settings.DEFAULT_FROM_EMAIL,
             [settings.STAFF_EMAIL],
         )

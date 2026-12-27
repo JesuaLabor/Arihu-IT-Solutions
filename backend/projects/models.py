@@ -1,9 +1,10 @@
 import uuid
 
 from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.utils.text import slugify
 
 from leads.models import Service
 
@@ -17,12 +18,26 @@ def delete_after_commit(storage, name: str) -> None:
     transaction.on_commit(lambda: storage.delete(name), robust=True)
 
 
+def free_slug(model, title: str) -> str:
+    """The slug of the title, with "-2", "-3" and so on when it is taken."""
+    # Only letters, digits and hyphens: nginx matches no underscore. Cut to leave room for "-N".
+    base = slugify(title.replace("_", "-"))[:130].strip("-") or "project"
+    taken = set(model.objects.filter(slug__startswith=base).values_list("slug", flat=True))
+    slug, n = base, 1
+    while slug in taken:
+        n += 1
+        slug = f"{base}-{n}"
+    return slug
+
+
 class Project(models.Model):
     title = models.CharField(
         "Title",
         max_length=120,
-        help_text="The name of the project. Name the client only if they agreed.",
+        help_text="The name of the project. Name the client only if they agreed. "
+        "The page address is made from the first title and does not change.",
     )
+    slug = models.SlugField(max_length=140, unique=True, editable=False)
     service = models.CharField(
         "Kind of work",
         max_length=20,
@@ -34,6 +49,27 @@ class Project(models.Model):
         max_length=600,
         help_text="Two or three sentences about the work. Up to 600 characters. "
         "Name clients or people only if they agreed.",
+    )
+    problem = models.TextField(
+        "The problem",
+        max_length=1200,
+        blank=True,
+        default="",
+        help_text="What was hard or slow before. Optional.",
+    )
+    solution = models.TextField(
+        "What we built",
+        max_length=1200,
+        blank=True,
+        default="",
+        help_text="What you made and how people use it. Optional.",
+    )
+    result = models.TextField(
+        "The result",
+        max_length=1200,
+        blank=True,
+        default="",
+        help_text="Say what changed; numbers only if they are true. Optional.",
     )
     image = models.ImageField(
         "Picture",
@@ -96,13 +132,30 @@ class Project(models.Model):
         # The row lock makes two saves of one project take turns.
         with transaction.atomic():
             rows = Project.objects.select_for_update().filter(pk=self.pk)
-            old = self.pk and rows.values_list("image", flat=True).first()
+            old, slug = (self.pk and rows.values_list("image", "slug").first()) or ("", "")
             # Not a new upload: keep what is stored, not a name read before another save.
             if old and self.image._committed:
                 self.image = old
-            super().save(*args, **kwargs)
+            if slug:
+                self.slug = slug  # a shared link must keep working
+                super().save(*args, **kwargs)
+            else:
+                self._save_with_new_slug(*args, **kwargs)
             if old and old != self.image.name:
                 delete_after_commit(self.image.storage, old)
+
+    def _save_with_new_slug(self, *args, **kwargs) -> None:
+        for attempt in range(10):
+            self.slug = free_slug(Project, self.title)
+            try:
+                # A savepoint, so the outer transaction survives a slug taken in the meantime.
+                # The picture is already stored by then, and the retry keeps it.
+                with transaction.atomic():
+                    super().save(*args, **kwargs)
+                return
+            except IntegrityError:
+                if attempt == 9 or not Project.objects.filter(slug=self.slug).exists():
+                    raise
 
 
 # A signal, not delete(): the admin's bulk "delete selected" never calls Model.delete().

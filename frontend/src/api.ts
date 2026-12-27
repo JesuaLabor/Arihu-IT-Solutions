@@ -13,6 +13,8 @@ export interface InquiryPayload {
   message: string
   consent: boolean
   website: string
+  /** Slug of the project that prompted the message, or "". */
+  project: string
 }
 
 export interface BookingPayload {
@@ -34,6 +36,7 @@ export interface ChatMessage {
 
 export interface Project {
   id: number
+  slug: string
   title: string
   service: ServiceKey
   summary: string
@@ -43,6 +46,13 @@ export interface Project {
   client: string
   year: number | null
   link: string
+}
+
+/** The story parts are "" when empty. */
+export interface ProjectDetail extends Project {
+  problem: string
+  solution: string
+  result: string
 }
 
 export class ApiError extends Error {
@@ -98,6 +108,12 @@ export const getSlots = (signal?: AbortSignal) =>
   request<{ start: string }[]>('/api/slots/', { signal }).then((s) => s.map((x) => x.start))
 
 export const getProjects = (signal?: AbortSignal) => request<Project[]>('/api/projects/', { signal })
+
+/** A slug comes from the address bar: anything else is not found, rather than a path to another endpoint. */
+export const getProject = (slug: string, signal?: AbortSignal) =>
+  /^[-\w]+$/.test(slug)
+    ? request<ProjectDetail>(`/api/projects/${slug}/`, { signal })
+    : Promise.reject(new ApiError(404, 'Not found'))
 
 export const postInquiry = (p: InquiryPayload) => postJson<{ id: number }>('/api/inquiries/', p)
 

@@ -225,6 +225,8 @@ export const projects = {
   text: 'Finished work for schools, barangays, LGUs and businesses.', // TODO: confirm
   loading: 'Loading projects…',
   error: 'We could not load the projects.',
+  loadingOne: 'Loading project…',
+  errorOne: 'We could not load the project.',
   retry: 'Try again',
   // one sentence, split around its two links
   none: {
@@ -234,6 +236,19 @@ export const projects = {
     contact: 'send us a message',
   },
   visit: (host: string) => `Visit ${host}`,
+}
+
+/** A project's own page, and the reference it puts on the quote form. */
+export const projectPage = {
+  problem: 'The problem',
+  solution: 'What we built',
+  result: 'The result',
+  ask: 'Ask for something like this',
+  all: 'All projects',
+  about: (title: string) => `About: ${title}`,
+  remove: 'Remove',
+  removeLabel: (title: string) => `Remove ${title} from this request`,
+  message: (title: string) => `I saw "${title}" and would like something similar. `,
 }
 
 export const about = {

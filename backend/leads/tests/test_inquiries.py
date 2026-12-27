@@ -4,6 +4,7 @@ from django.core import mail
 from rest_framework.test import APIClient
 
 from leads.models import Inquiry
+from projects.models import Project
 
 URL = "/api/inquiries/"
 OK = {
@@ -113,3 +114,41 @@ def test_email_failure_still_201(client, django_capture_on_commit_callbacks, mon
     monkeypatch.setattr("leads.views.send_mail", boom)
     with django_capture_on_commit_callbacks(execute=True):
         assert client.post(URL, OK, format="json").status_code == 201
+
+
+def make_project(**kw) -> Project:
+    return Project.objects.create(
+        title="Score screen", service="software", summary="s", image_alt="a", **kw
+    )
+
+
+def test_inquiry_keeps_its_project_and_names_it_to_staff(
+    client, django_capture_on_commit_callbacks
+):
+    p = make_project()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert client.post(URL, {**OK, "project": p.slug}, format="json").status_code == 201
+    assert Inquiry.objects.get().project == p
+    assert "Project: Score screen\n" in mail.outbox[0].body
+    assert "Score screen" not in mail.outbox[0].subject
+    p.delete()
+    assert Inquiry.objects.get().project is None
+
+
+@pytest.mark.parametrize("slug", ["", "nope", "score-screen", "Bad Slug", "a\x00b", 7, ["x"]])
+def test_unknown_hidden_or_bad_slug_is_ignored(client, slug):
+    make_project(published=False)
+    assert client.post(URL, {**OK, "project": slug}, format="json").status_code == 201
+    assert Inquiry.objects.get().project is None
+
+
+def test_admin_shows_the_project_and_saves_without_one(client, admin_client):
+    p = make_project()
+    client.post(URL, {**OK, "project": p.slug}, format="json")
+    client.post(URL, OK, format="json")
+    assert "Score screen" in admin_client.get("/admin/leads/inquiry/").content.decode()
+    without = Inquiry.objects.get(project=None)
+    data = {k: v for k, v in OK.items() if k not in ("website", "consent")}
+    data |= {"consent": "on", "status": "closed", "project": ""}
+    r = admin_client.post(f"/admin/leads/inquiry/{without.pk}/change/", data)
+    assert r.status_code == 302

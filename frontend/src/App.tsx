@@ -9,6 +9,7 @@ import Contact from './pages/Contact'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Privacy from './pages/Privacy'
+import Project from './pages/Project'
 import Projects from './pages/Projects'
 import Services from './pages/Services'
 
@@ -40,6 +41,7 @@ export const AppRoutes = () => (
       <Route index element={<Home />} />
       <Route path="services" element={<Services />} />
       <Route path="projects" element={<Projects />} />
+      <Route path="projects/:slug" element={<Project />} />
       <Route path="about" element={<About />} />
       <Route path="contact" element={<Contact />} />
       <Route path="book" element={<Book />} />

@@ -111,6 +111,9 @@ Sign in at `/admin/`. Times are shown in Asia/Manila.
   - If you delete all rules, the defaults come back on the next backend restart.
 - **Projects.** What you add here shows on the `/projects` page.
   - Click "Add project" and fill in the title, kind of work, a short summary, one picture and a line that says what the picture shows. Client, year and link are optional.
+  - Every project also gets its own page at `/projects/<name>`; "View on site" opens it. Its address is made from the first title and stays the same if you rename the project, so shared links keep working.
+  - "The story (optional)" has three boxes for that page: the problem, what we built, the result. Empty boxes do not show.
+  - "Ask for something like this" on that page opens the quote form. The inquiry list and the staff email show which project it came from.
   - "Show on the website" is ticked by default. Untick it to hide a project without deleting it.
   - Lower "Order" numbers come first, and the first project gets the large spot. With the same number, the newest comes first. You can change the order, and hide a project, straight from the list.
   - Wide pictures work best: the page shows the middle part in a 16:10 frame, and tall or square pictures whole. Give a logo its own background.
@@ -246,12 +249,13 @@ Docs:
 This setup is for local Docker. Before you put it on the internet:
 
 - [ ] Set a unique `SECRET_KEY`. Settings fall back to an insecure dev key when it is empty.
-- [ ] Serve over HTTPS. Add HSTS, secure cookies, `SECURE_PROXY_SSL_HEADER` and `CSRF_TRUSTED_ORIGINS` (not set in `settings.py` yet). Set `ALLOWED_HOSTS` to your domain.
+- [ ] Serve over HTTPS. Add HSTS, secure cookies and `CSRF_TRUSTED_ORIGINS` (not set in `settings.py` yet). If HTTPS ends in front of nginx, make `nginx.conf` pass on that proxy's `X-Forwarded-Proto`, or link previews point to `http://`. Set `ALLOWED_HOSTS` to your domain; without it, link previews are missing too.
 - [ ] Set `NUM_PROXIES` to the real number of proxies in front of Django. nginx counts as one. A wrong value lets visitors dodge or hit the throttle.
 - [ ] Configure real SMTP with `EMAIL_HOST` (and `EMAIL_PORT`). In compose it points to Mailpit, and with no `EMAIL_HOST` emails only print to logs. Set real `DEFAULT_FROM_EMAIL` and `STAFF_EMAIL`.
 - [ ] If another proxy or load balancer sits in front of nginx, pass on the visitor's real address (`real_ip` in `nginx.conf`). The limits count per address, so otherwise all visitors share one.
 - [ ] Set a memory limit on the backend container (about 1.5 GB), so several large picture uploads at once cannot use up the server's memory.
 - [ ] Use a Redis cache so throttling is atomic. The database cache can lose updates under load.
+- [ ] Check a project link in the Facebook Sharing Debugger once the site is online.
 - [ ] Set a spend limit with your chat provider (for example, the Anthropic workspace).
 - [ ] Restrict `/admin/` (IP allowlist or 2FA).
 - [ ] Back up both Docker volumes: `pgdata` (messages, bookings, projects) and `media` (project pictures).

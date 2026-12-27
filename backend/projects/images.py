@@ -11,6 +11,8 @@ MAX_BYTES = 15 * 1024 * 1024
 MAX_SIDE = 1600
 # A small file can declare a huge picture, so the size is checked before decoding.
 MAX_PIXELS = 60_000_000
+SHARE_SIZE = (1200, 630)
+ANTHRACITE = "#262A30"
 BAD_PICTURE_MSG = "Please choose a JPG, PNG or WebP picture of up to 15 MB and 60 megapixels."
 
 
@@ -54,3 +56,19 @@ def to_webp(upload) -> ContentFile:
         log.warning("project picture refused: %s", type(e).__name__)
         raise ValidationError(BAD_PICTURE_MSG) from e
     return ContentFile(out.getvalue(), name="picture.webp")
+
+
+def share_jpeg(stored) -> bytes:
+    """The picture for link previews: a wide one fills the frame, any other is shown whole."""
+    with Image.open(stored) as source:
+        img = source.convert("RGBA")
+    if img.width > img.height:
+        img = ImageOps.fit(img, SHARE_SIZE)
+    else:
+        img = ImageOps.contain(img, SHARE_SIZE)
+    canvas = Image.new("RGB", SHARE_SIZE, ANTHRACITE)
+    corner = ((SHARE_SIZE[0] - img.width) // 2, (SHARE_SIZE[1] - img.height) // 2)
+    canvas.paste(img, corner, img)  # its own alpha as the mask
+    out = io.BytesIO()
+    canvas.save(out, "JPEG", quality=85)
+    return out.getvalue()

@@ -76,7 +76,7 @@ describe('InquiryForm', () => {
     expect(await screen.findByText(/Thank you/)).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('/api/inquiries/')
-    expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'quote', budget: 'under_50k', website: '', consent: true })
+    expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'quote', budget: 'under_50k', website: '', consent: true, project: '' })
   })
 
   it('keeps the honeypot out of the accessibility tree and tab order', () => {

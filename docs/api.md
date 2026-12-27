@@ -94,6 +94,7 @@ Throttle scope: `inquiries`.
 | `service` | string | no | A service key, or `""` |
 | `budget` | string | no | A budget key, or `""`. Allowed only when `kind` is `"quote"`. A non-empty budget with `"contact"` gets 400 `{"budget": ["Budget is only allowed for quote requests."]}` |
 | `message` | string | yes | 1 to 5000 characters |
+| `project` | string | no | Slug of a published project, or `""`. An unknown, hidden or malformed slug is ignored, never an error, so a stale link cannot block a message |
 | `consent` | boolean | yes | Must be `true`. Otherwise 400 `{"consent": ["You must agree to the privacy notice."]}` |
 | `website` | string | no | Honeypot. The frontend always sends `""` |
 
@@ -263,6 +264,7 @@ All tables have a BigAutoField `id`, and settings use `USE_TZ = True` and `TIME_
 | `message` | TextField. The 5000-character cap is in the serializer |
 | `consent` | BooleanField |
 | `status` | CharField(20), `new`/`in_progress`/`closed`, default `new` |
+| `project` | ForeignKey to `projects.Project`, null, `SET_NULL` |
 | `created_at` | DateTimeField(auto_now_add) |
 
 `Meta.ordering = ["-created_at"]`. There are no extra indexes, because the table is small and only staff filter it.
@@ -305,7 +307,9 @@ Constraints and indexes:
 |---|---|
 | `title` | CharField(120) |
 | `service` | CharField(20), service choices |
+| `slug` | SlugField(140), unique, made from the title once, not editable |
 | `summary` | TextField, at most 600 characters |
+| `problem`, `solution`, `result` | TextField, optional, at most 1200 characters each |
 | `image` | ImageField. Stored as WebP under a random name in `projects/` |
 | `image_alt` | CharField(200) |
 | `client` | CharField(150), optional |
@@ -344,6 +348,7 @@ There are no query parameters, no paging and no throttle.
 [
   {
     "id": 12,
+    "slug": "sample-project",
     "title": "Sample project",
     "service": "software",
     "summary": "Two or three sentences.",
@@ -360,5 +365,24 @@ There are no query parameters, no paging and no throttle.
 - `image` is a path on the same origin, never an absolute URL, so it stays correct behind HTTPS.
 - `client` and `link` are `""` when empty. `year` is `null` when empty.
 - `published`, `position` and `created_at` are not in the response.
+
+### 10.1 `GET /api/projects/<slug>/`
+
+- **200** One published project: the fields above plus `problem`, `solution` and `result` (plain text, `""` when empty).
+- **404** Unknown or hidden.
+
+### 10.2 `GET /api/projects/<slug>/share.jpg`
+
+- **200** `image/jpeg`, 1200x630, made from the stored picture on request, `Cache-Control: public, max-age=86400`. A wide picture fills it; a tall or square one is shown whole on Anthracite `#262A30`.
+- **404** Unknown or hidden, or the file is missing.
+- **429** From nginx: more than 30 a minute per address after a burst of 6. Each picture is made on request.
+
+### 10.3 `GET /api/projects/<slug>/share-tags/`
+
+An HTML fragment for nginx, not for the frontend. nginx includes it (SSI) in the `<head>` of `index.html` for `/projects/<slug>` only.
+
+- **200** `text/html` with escaped `og:type`, `og:site_name`, `og:title`, `og:description` (the summary on one line), `og:url`, `og:image` (absolute, 10.2), `og:image:width`, `og:image:height`, `og:image:alt` and `twitter:card`. For an unknown or hidden project the body is empty, still with 200.
+
+If the backend fails, nginx serves the page without the tags.
 
 Projects are only written in the Django admin; the API has no write endpoint. nginx serves `/media/` straight from the `media` volume and answers 404 for a missing file.

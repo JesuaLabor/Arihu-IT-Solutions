@@ -38,6 +38,9 @@ class Inquiry(models.Model):
     message = models.TextField()
     consent = models.BooleanField()
     status = models.CharField(max_length=20, choices=Status, default=Status.NEW)
+    project = models.ForeignKey(
+        "projects.Project", on_delete=models.SET_NULL, blank=True, null=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

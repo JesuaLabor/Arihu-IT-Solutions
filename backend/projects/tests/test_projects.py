@@ -134,6 +134,7 @@ def test_public_list_is_published_only_ordered_and_matches_contract():
     assert [p["title"] for p in body] == ["newer", "older", "second"]
     assert body[0] == {
         "id": newer.pk,
+        "slug": "newer",
         "title": "newer",
         "service": "cloud",
         "summary": "s",
@@ -273,7 +274,7 @@ def test_admin_accepts_multi_frame_phone_jpeg(staff):
 def test_admin_change_page_and_editing_from_the_list(staff, django_capture_on_commit_callbacks):
     staff.post(ADD, form(picture()))
     p = Project.objects.get()
-    assert 'href="/projects"' in staff.get(f"{LIST}{p.pk}/change/").content.decode()
+    assert 'href="/projects/scoring"' in staff.get(f"{LIST}{p.pk}/change/").content.decode()
     data = {
         "form-TOTAL_FORMS": "1",
         "form-INITIAL_FORMS": "1",

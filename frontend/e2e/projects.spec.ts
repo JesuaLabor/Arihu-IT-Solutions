@@ -10,7 +10,7 @@ async function open(page: Page, width: number, list?: unknown[]) {
 }
 
 const box = async (l: Locator) => (await l.boundingBox())!
-const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...sampleProjects[i % 3]!, id: i + 1 }))
+const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...sampleProjects[i % 3]!, id: i + 1, slug: `p-${i + 1}` }))
 
 test('shows the projects in order with their picture, words and link, and every menu links here', async ({ page }) => {
   await open(page, 1440)
@@ -21,7 +21,7 @@ test('shows the projects in order with their picture, words and link, and every 
   await expect(items.nth(2)).toContainText('For a sample company')
   expect((await items.nth(0).getByText('What we did').innerText()).split('\n')).toHaveLength(2)
   await expect(items.nth(0).getByRole('img', { name: 'Picture of Records system' })).toHaveAttribute('src', '/media/projects/7.webp')
-  await expect(page.getByRole('main').getByRole('link')).toHaveCount(1)
+  await expect(page.getByRole('main').getByRole('link')).toHaveText(['Records system', 'Visit example.com', 'Office cloud move', 'Office sign'])
   await expect(page.getByRole('link', { name: 'Visit example.com, Records system' })).toHaveAttribute('href', 'https://www.example.com/records')
   for (const name of ['Main', 'Footer'])
     await expect(page.getByRole('navigation', { name }).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/projects')
@@ -181,3 +181,38 @@ test('at 390 the footer menu is one column', async ({ page }) => {
   expect(boxes.every((b) => b.height < 48)).toBe(true)
   expect(await noSidewaysScroll(page)).toBe(true)
 })
+
+test('from the list to a project, to asking, to a filled quote form', async ({ page }) => {
+  await open(page, 390)
+  await page.getByRole('link', { name: 'Records system', exact: true }).click()
+  await expect(page).toHaveURL(/\/projects\/records-system$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Records system')
+  await page.getByRole('link', { name: 'Ask for something like this' }).click()
+  await expect(page).toHaveURL(/\/contact\?project=records-system$/)
+  const form = page.getByRole('form', { name: 'Request a quote' })
+  await expect(form.getByText('About: Records system')).toBeVisible()
+  await expect(form.getByLabel('Service')).toHaveValue('software')
+  await expect(form.getByLabel('Message')).toHaveValue('I saw "Records system" and would like something similar. ')
+  await expectNoViolations(page)
+  expect(await noSidewaysScroll(page)).toBe(true)
+
+  // removing the project must not throw the visitor back to the top
+  const remove = form.getByRole('button', { name: 'Remove Records system from this request' })
+  await remove.scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 60))
+  const before = await page.evaluate(() => window.scrollY)
+  expect(before).toBeGreaterThan(0)
+  await remove.click()
+  await expect(form.getByText('About: Records system')).toHaveCount(0)
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+})
+
+for (const width of [1440, 390, 320])
+  test(`a project with the longest texts and no story stays inside the page at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockProjects(page, extreme, { problem: '', solution: '', result: '' })
+    await visit(page, `/projects/${extreme[0]!.slug}`)
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(0)
+    expect(await noSidewaysScroll(page)).toBe(true)
+    await expectNoViolations(page)
+  })

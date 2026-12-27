@@ -3,10 +3,10 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025/api/v1'
 
-export const routes = ['/', '/services', '/projects', '/about', '/contact', '/book', '/privacy', '/no-such-page']
+export const routes = ['/', '/services', '/projects', '/projects/records-system', '/about', '/contact', '/book', '/privacy', '/no-such-page']
 
 const project = (id: number, title: string, over = {}) => ({
-  id, title, service: 'software', summary: 'What we did for them.\nAnd a second line.', image: `/media/projects/${id}.webp`,
+  id, slug: title.toLowerCase().replaceAll(' ', '-'), title, service: 'software', summary: 'What we did for them.\nAnd a second line.', image: `/media/projects/${id}.webp`,
   image_alt: `Picture of ${title}`, client: '', year: null as number | null, link: '', ...over,
 })
 export const sampleProjects = [
@@ -15,9 +15,16 @@ export const sampleProjects = [
   project(9, 'Office sign', { service: 'other', client: 'a sample company' }),
 ]
 
+export const sampleStory = { problem: 'Records were on paper.\nSome went missing.', solution: 'A records system.', result: 'Found in seconds.' }
+
 /** Stands in for the owner's projects, so no test depends on what has been entered. */
-export async function mockProjects(page: Page, list: unknown[] = sampleProjects) {
+export async function mockProjects(page: Page, list: unknown[] = sampleProjects, story: object = sampleStory) {
   await page.route('**/api/projects/', (r) => r.fulfill({ json: list }))
+  await page.route('**/api/projects/*/', (r) => {
+    const slug = new URL(r.request().url()).pathname.split('/')[3]
+    const found = (list as { slug: string }[]).find((p) => p.slug === slug)
+    return found ? r.fulfill({ json: { ...found, ...story } }) : r.fulfill({ status: 404, json: { detail: 'Not found.' } })
+  })
   await page.route('**/media/projects/*', (r) =>
     r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="100%" height="100%" fill="#f8f9fa"/></svg>' }),
   )

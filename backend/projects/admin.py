@@ -45,6 +45,26 @@ class ProjectAdmin(admin.ModelAdmin):
     list_editable = ("published", "position")
     list_filter = ("published", "service")
     search_fields = ("title", "client")
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    "title",
+                    "service",
+                    "summary",
+                    "image",
+                    "image_alt",
+                    "client",
+                    "year",
+                    "link",
+                    "published",
+                    "position",
+                )
+            },
+        ),
+        ("The story (optional)", {"fields": ("problem", "solution", "result")}),
+    )
 
     def view_on_site(self, obj: Project) -> str:
-        return "/projects"
+        return f"/projects/{obj.slug}"

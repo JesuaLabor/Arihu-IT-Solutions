@@ -3,25 +3,8 @@ import { Link } from 'react-router'
 import { getProjects, type Project } from '../api'
 import { Arrow } from '../components/Arrow'
 import { Meta } from '../components/Meta'
-import { projects as text, serviceOptions } from '../content'
-
-/** "Cloud and infrastructure for Barangay San Isidro, 2026", leaving out what is missing. */
-function about({ service, client, year }: Project) {
-  const kind = serviceOptions.find((s) => s.key === service && s.key !== 'other')?.label
-  const what = client ? `${kind ? `${kind} for` : 'For'} ${client}` : kind
-  return [what, year].filter(Boolean).join(', ')
-}
-
-/** The link comes from a form: anything but a web address is left out. */
-function webAddress(link: string) {
-  // no URL.canParse: it throws on Safari 16, which the build still targets
-  try {
-    const url = new URL(link)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null
-  } catch {
-    return null
-  }
-}
+import { projects as text } from '../content'
+import { about, webAddress } from '../project'
 
 function Tile({ project: p, first }: { project: Project; first: boolean }) {
   // only the loaded picture knows its size; until then the styles keep it out of sight
@@ -39,7 +22,9 @@ function Tile({ project: p, first }: { project: Project; first: boolean }) {
         onLoad={({ currentTarget: img }) => setShape(img.naturalHeight >= img.naturalWidth ? 'tall' : 'wide')}
       />
       <div className={first ? 'on-lime' : 'on-anthracite'}>
-        <h2>{p.title}</h2>
+        <h2>
+          <Link to={`/projects/${p.slug}`}>{p.title}</Link>
+        </h2>
         {line && <p className="small">{line}</p>}
         <p className="summary">{p.summary}</p>
         {url && (

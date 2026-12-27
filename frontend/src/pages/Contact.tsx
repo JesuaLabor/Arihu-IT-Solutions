@@ -1,4 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useSearchParams } from 'react-router'
+import { getProject, type ProjectDetail } from '../api'
 import { Details } from '../components/Details'
 import { InquiryForm } from '../components/InquiryForm'
 import { Meta } from '../components/Meta'
@@ -10,7 +12,19 @@ const tabs = [
 ] as const
 
 export default function Contact() {
-  const [tab, setTab] = useState<(typeof tabs)[number]['id']>('contact')
+  // ?project=<slug> comes from a project's page: the quote form is about it
+  // Read once: a later visit to plain /contact must not drop the reference and leave its text
+  const [params] = useSearchParams()
+  const [slug] = useState(() => params.get('project'))
+  const [tab, setTab] = useState<(typeof tabs)[number]['id']>(slug ? 'quote' : 'contact')
+  const [project, setProject] = useState<ProjectDetail>()
+  useEffect(() => {
+    if (!slug) return
+    const ac = new AbortController()
+    // if it cannot be loaded, the form simply works without it
+    getProject(slug, ac.signal).then(setProject, () => {})
+    return () => ac.abort()
+  }, [slug])
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const details = filled(site.contact)
 
@@ -50,7 +64,7 @@ export default function Contact() {
           </div>
           {tabs.map((t) => (
             <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id}>
-              <InquiryForm kind={t.id} />
+              <InquiryForm kind={t.id} project={t.id === 'quote' && project?.slug === slug ? project : undefined} />
             </div>
           ))}
         </section>

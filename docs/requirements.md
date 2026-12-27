@@ -8,7 +8,7 @@ Arihu IT Solutions is a Philippine IT company (prices in PHP; serves schools, ba
 
 ### Out of scope
 
-Client portal and logins; dark/light toggle; a general CMS or blog (only projects are managed in the admin, see 2.1b and 2.5); .ics calendar invites; holiday blackout dates; storing chat transcripts; PWA/offline; prerendering/SSR for SEO; production deployment.
+Client portal and logins; dark/light toggle; a general CMS or blog (only projects are managed in the admin, see 2.1b and 2.5); .ics calendar invites; holiday blackout dates; storing chat transcripts; PWA/offline; prerendering/SSR for SEO (project pages only add link-preview tags, see AC-PROJ-8); production deployment.
 
 ### User roles
 
@@ -69,6 +69,15 @@ Priority: **M** = Must, **S** = Should.
 - AC-PROJ-2: Projects are sorted by "Order", lowest number first. Projects with the same number are sorted newest added first. The first one gets the large spot. A wide picture fills its frame (16:10); a tall or square one is shown whole.
 - AC-PROJ-3: With no published projects the page says so and links to Services and Contact. While loading it shows a loading state. When the request fails it shows an error with "Try again".
 - AC-PROJ-4: The page works with 1, 2, 3 and 30 projects, with no sideways scroll at 320 px and 375 px and no axe violations. It looks the same in light and dark, like Home and Services.
+
+**US-PROJ-2 (M)** As the owner, I want every project to have its own page that I can share, so that my finished work brings in new clients.
+
+- AC-PROJ-5: Every published project has a page at `/projects/<slug>` with its title, picture, kind of work, summary and, where given, client, year, link and the story: "The problem", "What we built", "The result". An empty part shows no heading. The picture is shown whole. On `/projects`, each project's title links to its page.
+- AC-PROJ-6: The slug is made from the title when the project is added and never changes, so a shared link keeps working after a rename. Two projects with the same title get different slugs.
+- AC-PROJ-7: A hidden, deleted or unknown project shows the "page not found" page. A failed request shows an error with "Try again".
+- AC-PROJ-8: The HTML that a link-preview crawler receives, without running JavaScript, holds the project's title, summary and an absolute address of a 1200x630 JPEG of its picture. For a hidden or unknown project it holds none of these. If the backend is down, the page itself is still served.
+- AC-PROJ-9: "Ask for something like this" opens the quote form with the project named, the kind of work chosen and a first sentence in the message. The visitor can change all of it, or remove the project.
+- AC-PROJ-10: The inquiry keeps the project. Staff see it in the inquiry list and in the staff email. Deleting the project keeps the inquiry.
 
 ### 2.2 Contact and quote forms
 
@@ -144,7 +153,7 @@ Priority: **M** = Must, **S** = Should.
 
 **US-ADM-3 (M)** As the owner, I want to add and edit projects without a developer, so that the site shows my work.
 
-- AC-ADM-8: Staff can add, edit, hide and delete projects. Required: title, kind of work, summary, picture, picture description. Optional: client, year, link. "Show on the website" is on by default, and it and "Order" can be changed straight from the list. A change shows on `/projects` on the next page load.
+- AC-ADM-8: Staff can add, edit, hide and delete projects. Required: title, kind of work, summary, picture, picture description. Optional: client, year, link, and the story in three parts (the problem, what we built, the result). "Show on the website" is on by default, and it and "Order" can be changed straight from the list. A change shows on `/projects` on the next page load.
 - AC-ADM-9: The picture is a JPG, PNG or WebP of up to 15 MB and 60 megapixels. Anything else is refused with a plain message that names the accepted types. When another field has a mistake, the form says that the picture must be chosen again. The stored picture is a WebP of at most 1600 px on its longest side, upright, in standard colours (sRGB), and without the original's metadata (such as GPS or the colour profile).
 - AC-ADM-10: A hidden project never appears in `GET /api/projects/`. Deleting a project, or replacing its picture, also deletes the old picture file.
 - AC-ADM-11: Projects and their pictures are still there after `docker compose down` and `docker compose up --build`.

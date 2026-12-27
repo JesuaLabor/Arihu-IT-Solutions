@@ -347,6 +347,44 @@ a:hover > .arrow { transform: translate(0.25rem, -0.25rem); }
   .wall li:nth-child(3n + 2):last-child > div { order: -1; }
 }
 
+.wall h2 a { display: inline-block; min-width: 2.75rem; padding-block: 0.45rem; margin-block: -0.45rem; } /* 44px to touch */
+
+/* one project: the same wall. The picture is whole whatever its shape; with any number of story parts no cell stays empty. */
+.project { padding-top: clamp(2rem, 3vw, 3rem); }
+.project header { overflow-wrap: anywhere; margin-bottom: 1.5rem; }
+.project header h1 { grid-column: 1 / -1; max-width: 30ch; text-wrap: balance; }
+.project header p { grid-column: 1 / -1; }
+.project-wall { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; overflow-wrap: anywhere; }
+.project-picture { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; background: var(--anthracite); }
+.project-picture img { display: block; width: 100%; height: auto; aspect-ratio: auto 16 / 10; max-height: max(16rem, 100svh - var(--header) - 14rem); object-fit: contain; }
+.project-wall p { white-space: pre-line; }
+.project-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding: 1.5rem; }
+.project-summary .statement { max-width: 56rem; font-size: clamp(1.25rem, 1.8vw, 1.75rem); line-height: 1.45; }
+.project-wall .text-link { gap: 0.5rem; }
+.project-wall .text-link .arrow { flex: none; width: 1.25rem; height: 1.25rem; }
+.project-story { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-story section { flex: 1 1 18rem; min-width: 0; display: grid; align-content: start; gap: 1rem; padding: 1.5rem; }
+.project-story h2 { font-size: 1.5rem; }
+.project-story p { max-width: 40rem; }
+.project-ask, .project-all { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.5rem; text-decoration: none; }
+.project-ask { min-height: 10rem; font: 700 var(--title) / 1.25 var(--font-head); }
+.project-ask .arrow { flex: none; }
+.project-all { min-height: 4rem; font: 700 1.5rem / 1.25 var(--font-head); }
+.project-ask:hover, .project-all:hover { text-decoration: underline; }
+.project-ask:focus-visible, .project-all:focus-visible { outline-offset: -8px; }
+@media (min-width: 48rem) {
+  .project-summary, .project-story section, .project-ask, .project-all { padding: 1.75rem; }
+}
+@media (min-width: 64rem) {
+  .project-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .project-wall > * { grid-column: 1 / -1; }
+  .project-wall > .project-ask { grid-column: span 2; }
+  .project-wall > .project-all { grid-column: span 1; }
+  /* a tall or square picture takes one third, with the summary beside it instead of two empty flanks */
+  .project-wall > .project-picture.tall { grid-column: span 1; padding-block: 1.25rem; }
+  .project-wall > .tall + .project-summary { grid-column: span 2; justify-content: center; }
+}
+
 /* about */
 .about-top { overflow: clip; }
 .about-top h1 { padding: var(--chapter) var(--margin) 2.5rem; }
@@ -357,6 +395,9 @@ a:hover > .arrow { transform: translate(0.25rem, -0.25rem); }
 
 /* form pages */
 .contact-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem 1.5rem; }
+.about-project { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1rem 1.25rem; background: var(--fill); color: var(--fill-ink); overflow-wrap: anywhere; }
+.about-project .btn { --btn: transparent; --btn-ink: var(--fill-ink); text-decoration: underline; }
+.about-project p { flex: 1 1 14rem; min-width: 0; font-weight: 500; }
 .contact-grid aside { align-self: start; padding: 1.75rem; }
 .contact-grid ol { display: grid; gap: 0.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
 .contact-grid .details { margin: 1rem 0 2rem; }
