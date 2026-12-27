@@ -28,7 +28,7 @@ Priority: **M** = Must, **S** = Should.
 - AC-PAGE-3: Services lists managed IT, cloud and infrastructure, custom software, cybersecurity, and Tabulation Solutions. Tabulation shows Basic PHP 3k-6k, Standard PHP 8k-15k, Premium PHP 20k-40k+, the add-ons from the pricing doc, and a "Request a demo" CTA that leads to `/book` with topic "tabulation demo" preselected. The other four services are marked TODO in `src/content.ts`.
 - AC-PAGE-4: Unconfirmed facts and contact details (phone, email, address, Facebook) stay `TODO` values in `src/content.ts` until the owner confirms real ones. Visitors never see a `TODO` value or its label. In local development (`npm run dev`) they are shown and highlighted, so the owner can find them.
 - AC-PAGE-5: Contact has "message" and "quote" tabs (see 2.2). Book shows the slot picker grouped by day, then the details form (see 2.3).
-- AC-PAGE-6: Privacy states what is collected (inquiry, booking, chat messages in transit), why, that chats are not stored, and who receives the data. It also says how someone shown or named in a project can ask for a change.
+- AC-PAGE-6: Privacy states what is collected (inquiry, booking, chat messages in transit), why, that Arihu does not store chats (the AI provider may), and who receives the data. It also says how someone shown or named in a project can ask for a change.
 - AC-PAGE-7: Given an unknown URL, when visited, then the 404 page renders with a link home and the SPA does not blank.
 - AC-PAGE-8: The header stays in view on every page, with a lime "Book a consultation" button ("Book" on phones). It is a flat bar at the top of a page and a floating pill once the page scrolls; the page itself does not move. Services and Projects open cards on hover, tap or keyboard. Below 64rem the links and the search button are in a full-screen menu. Search covers pages, services, questions and published projects. The footer links Privacy.
 - AC-PAGE-9: Home shows the next free consultation time from `GET /api/slots/`, in the visitor's own time zone. When the request fails or there are no free slots, Home shows no time and no error, and booking is still one click away.
@@ -128,7 +128,7 @@ Priority: **M** = Must, **S** = Should.
 - AC-CHAT-3: The assistant answers only about Arihu (services, tabulation packages, process). Off-topic requests get a polite decline. When unsure, it says so.
 - AC-CHAT-4: The assistant directs users to `/contact` for quotes and `/book` for consultations. It never claims to have booked, quoted or scheduled anything.
 - AC-CHAT-5: Input limits are enforced server-side: roles are only `user` or `assistant`; at most 10 messages; at most 1000 characters per user message, 5000 per assistant message and 12000 in total; the last message must be from `user`; leading assistant messages are dropped by the server. A violation returns 400 and the model is not called. The frontend sends at most the last 10 messages, trimmed from the oldest so the total stays at or under 12000 characters (never the UI-only greeting) and does not send `Accept: text/event-stream` on its own.
-- AC-CHAT-6: Given no `ANTHROPIC_API_KEY`, then the API returns 503 `{detail}` and the widget shows an offline message that links to `/contact`. The rest of the site is unaffected.
+- AC-CHAT-6: Given no key for the selected provider, then the API returns 503 `{detail}` and the widget shows an offline message that links to `/contact`. The rest of the site is unaffected.
 - AC-CHAT-7: Given the model refuses (`stop_reason == "refusal"`), then the stream delivers the fixed message "I can't help with that. Please use the contact form" as plain text.
 - AC-CHAT-8: Given an upstream SDK error (rate limit, status, connection), then the client gets a generic "chat unavailable" message with no internal detail, and the error is logged with the request ID.
 - AC-CHAT-9: More than 30 chat requests per hour from one client returns 429 and the widget shows a "try again later" message.
@@ -161,15 +161,15 @@ Priority: **M** = Must, **S** = Should.
 
 ### 2.6 Choice of AI provider for the chat
 
-**US-CHAT-2 (M)** As the owner, I want to run the chat assistant on Claude, Google Gemini or xAI Grok (or another OpenAI-compatible provider) by changing `.env` only, so that I can pick on cost and quality.
+**US-CHAT-2 (M)** As the owner, I want to run the chat assistant on Claude, Google Gemini, xAI Grok, DeepSeek or OpenAI (or another OpenAI-compatible provider) by changing `.env` only, so that I can pick on cost and quality.
 
-- AC-PROV-1: `CHAT_PROVIDER` selects the provider: `anthropic` (default), `gemini`, `grok` or `openai_compatible`. An unknown value makes the chat return 503 and logs a warning; the rest of the site is unaffected.
-- AC-PROV-2: Each provider reads its own key: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, or `CHAT_API_KEY` for `openai_compatible`. If the selected provider's key is empty, the chat returns 503 (offline message), exactly as today.
-- AC-PROV-3: `CHAT_MODEL` overrides the model. When it is empty the defaults are `claude-opus-5-6` (anthropic), `gemini-flash-latest` (gemini) and `grok-4.7-latest` (grok). `openai_compatible` requires both `CHAT_BASE_URL` and `CHAT_MODEL`; if either is missing the chat returns 503.
-- AC-PROV-4: `gemini` uses base URL `https://generativelanguage.googleapis.com/v1beta/openai/` and `grok` uses `https://api.x.ai/v1`, both through the OpenAI-compatible Chat Completions API.
+- AC-PROV-1: `CHAT_PROVIDER` selects the provider: `anthropic` (default), `gemini`, `grok`, `deepseek`, `openai` or `openai_compatible`. An unknown value makes the chat return 503 and logs a warning; the rest of the site is unaffected.
+- AC-PROV-2: Each provider reads its own key: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`, `OPENAI_API_KEY`, or `CHAT_API_KEY` for `openai_compatible`. If the selected provider's key is empty, the chat returns 503 (offline message), exactly as today.
+- AC-PROV-3: `CHAT_MODEL` overrides the model. When it is empty the defaults are `claude-opus-5-6` (anthropic), `gemini-flash-latest` (gemini), `grok-4.7-latest` (grok), `deepseek-flash` (deepseek) and `gpt-6-luna` (openai). `openai_compatible` requires both `CHAT_BASE_URL` and `CHAT_MODEL`; if either is missing the chat returns 503.
+- AC-PROV-4: `gemini` uses base URL `https://generativelanguage.googleapis.com/v1beta/openai/`, `grok` uses `https://api.x.ai/v1`, `deepseek` uses `https://api.deepseek.com` and `openai` uses `https://api.openai.com/v1`, all through the OpenAI-compatible Chat Completions API.
 - AC-PROV-5: On every provider the browser sees the same contract: the same request validation and limits (400s), throttles (429), SSE frames (`data:` text, then exactly one `event: done` or `event: error`), and the same fixed refusal message when the provider stops for a content filter. The frontend needs no provider-specific code.
 - AC-PROV-6: The same frozen system prompt is sent to every provider. Provider errors are logged by error class and request id only (no message content, no key) and reach the visitor as the generic "chat unavailable" error.
-- AC-PROV-7: The privacy page names the possible AI providers (Anthropic, Google, xAI) and has a TODO for the owner to state the one in use.
+- AC-PROV-7: The privacy page names the possible AI providers (Anthropic, Google, xAI, OpenAI, DeepSeek) and has a TODO for the owner to state the one in use.
 - AC-PROV-8: Existing Anthropic behaviour is unchanged (model, effort, prompt caching, refusal fallback, caps, timeouts).
 
 ## 3. Non-functional requirements

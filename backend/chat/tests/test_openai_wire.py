@@ -104,6 +104,39 @@ def test_upstream_401_yields_error_frame_without_detail(compat, server):
     assert "bad key" not in out
 
 
+def use_preset(name, settings, server, monkeypatch):
+    _, key, model, extra = PROVIDERS[name]
+    monkeypatch.setitem(PROVIDERS, name, (server["url"], key, model, extra))
+    settings.CHAT_PROVIDER, settings.CHAT_MODEL = name, ""
+    setattr(settings, key, "k")
+
+
+@pytest.mark.parametrize(
+    ("name", "model", "effort", "limit", "absent"),
+    [
+        ("deepseek", "deepseek-flash", "none", "max_tokens", "max_completion_tokens"),
+        ("openai", "gpt-6-luna", "low", "max_completion_tokens", "max_tokens"),
+    ],
+)
+def test_preset_wire_body(settings, server, monkeypatch, name, model, effort, limit, absent):
+    use_preset(name, settings, server, monkeypatch)
+    out = post()
+    b = server["seen"]["body"]
+    assert (b["model"], b["reasoning_effort"], b[limit]) == (model, effort, 2048)
+    assert absent not in b
+    assert server["seen"]["auth"] == "Bearer k"
+    assert out.endswith("event: done\ndata: {}\n\n")
+
+
+def test_deepseek_reasoning_content_is_never_shown(settings, server, monkeypatch):
+    use_preset("deepseek", settings, server, monkeypatch)
+    hidden = {"content": None, "reasoning_content": "secret thought"}
+    d = {"id": "c1", "object": "chat.completion.chunk", "created": 1, "model": "m"}
+    d["choices"] = [{"index": 0, "delta": hidden, "finish_reason": None}]
+    server["frames"] = ["data: " + json.dumps(d) + "\n\n", *OK]
+    assert post() == 'data: "Yes, "\n\ndata: "we do."\n\nevent: done\ndata: {}\n\n'
+
+
 def test_gemini_preset_sends_reasoning_effort_low(settings, server, monkeypatch):
     base, key, model, extra = PROVIDERS["gemini"]
     monkeypatch.setitem(PROVIDERS, "gemini", (server["url"], key, model, extra))
@@ -112,5 +145,6 @@ def test_gemini_preset_sends_reasoning_effort_low(settings, server, monkeypatch)
     settings.CHAT_MODEL = "test-model"
     out = post()
     assert server["seen"]["body"]["reasoning_effort"] == "low"
+    assert server["seen"]["body"]["max_tokens"] == 2048
     assert server["seen"]["auth"] == "Bearer g"
     assert out.endswith("event: done\ndata: {}\n\n")

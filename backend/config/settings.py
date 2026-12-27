@@ -114,6 +114,8 @@ CHAT_PROVIDER = env("CHAT_PROVIDER").strip().lower() or "anthropic"
 CHAT_MODEL = env("CHAT_MODEL").strip()  # empty -> per-provider default in chat/views.py
 GEMINI_API_KEY = env("GEMINI_API_KEY")
 XAI_API_KEY = env("XAI_API_KEY")
+DEEPSEEK_API_KEY = env("DEEPSEEK_API_KEY")
+OPENAI_API_KEY = env("OPENAI_API_KEY")
 CHAT_API_KEY = env("CHAT_API_KEY")
 CHAT_BASE_URL = env("CHAT_BASE_URL").strip()
 

@@ -2,7 +2,7 @@
 
 Public website for Arihu IT Solutions: marketing pages, contact and quote forms, 30-minute consultation booking, and an AI chat assistant. Staff manage inquiries, bookings and availability in the Django admin.
 
-**Stack:** Django 5.2 + Django REST Framework (Python 3.13), React 19 + Vite + TypeScript, PostgreSQL 17 (SQLite for local dev), nginx, Docker Compose. The chat runs on Claude, Gemini, Grok or any OpenAI-compatible provider.
+**Stack:** Django 5.2 + Django REST Framework (Python 3.13), React 19 + Vite + TypeScript, PostgreSQL 17 (SQLite for local dev), nginx, Docker Compose. The chat runs on Claude, Gemini, Grok, DeepSeek, OpenAI or any OpenAI-compatible provider.
 
 ## Quick start (Docker)
 
@@ -56,9 +56,11 @@ Pick one provider in `.env` with `CHAT_PROVIDER`. You only need that provider's 
 | Claude (default) | `anthropic` | `ANTHROPIC_API_KEY` | `claude-opus-5-6` (low effort) | https://console.anthropic.com |
 | Google Gemini | `gemini` | `GEMINI_API_KEY` | `gemini-flash-latest` | https://aistudio.google.com/apikey |
 | xAI Grok | `grok` | `XAI_API_KEY` | `grok-4.7-latest` | https://console.x.ai |
+| DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-flash` | https://platform.deepseek.com/api_keys |
+| OpenAI (ChatGPT) | `openai` | `OPENAI_API_KEY` | `gpt-6-luna` (low effort) | https://platform.openai.com/api-keys |
 | Other OpenAI-compatible | `openai_compatible` | `CHAT_API_KEY` | none | your provider |
 
-Copy one snippet into `.env` and fill in the key. Each `.env` variable should appear only once: replace the existing `CHAT_PROVIDER` and `CHAT_MODEL` lines, don't add a second copy. An empty `CHAT_MODEL` uses the provider's default; a leftover Claude model name sent to Gemini or Grok makes the chat fail.
+Copy one snippet into `.env` and fill in the key. Each `.env` variable should appear only once: replace the existing `CHAT_PROVIDER` and `CHAT_MODEL` lines, don't add a second copy. An empty `CHAT_MODEL` uses the provider's default; a leftover Claude model name sent to any other provider makes the chat fail.
 
 ```sh
 # Claude (set CHAT_MODEL=claude-haiku-5-5 for a much cheaper model)
@@ -81,6 +83,20 @@ XAI_API_KEY=
 CHAT_MODEL=
 ```
 
+```sh
+# DeepSeek
+CHAT_PROVIDER=deepseek
+DEEPSEEK_API_KEY=
+CHAT_MODEL=
+```
+
+```sh
+# OpenAI (ChatGPT)
+CHAT_PROVIDER=openai
+OPENAI_API_KEY=
+CHAT_MODEL=
+```
+
 For `openai_compatible`, set `CHAT_BASE_URL`, `CHAT_MODEL` and `CHAT_API_KEY`. All three are required. Use an `https://` URL and never put a key or password in the URL itself; the key belongs in `CHAT_API_KEY`.
 
 Apply the change:
@@ -91,14 +107,17 @@ docker compose up -d --build backend
 
 Notes:
 
-- `CHAT_MODEL` overrides the default model. `gemini-flash-latest` and `grok-4.7-latest` are aliases that move to newer models over time. Set an exact model ID in `CHAT_MODEL` for predictable cost and behavior.
+- `CHAT_MODEL` overrides the default model. `gemini-flash-latest`, `grok-4.7-latest` and `deepseek-flash` are aliases that move to newer models over time. Set an exact model ID in `CHAT_MODEL` for predictable cost and behavior.
   - Gemini models: https://ai.google.dev/gemini-api/docs/models (integration: https://ai.google.dev/gemini-api/docs/openai)
   - Grok models: https://docs.x.ai/developers/models (integration: https://docs.x.ai/api/integrations)
+  - DeepSeek models: https://api-docs.deepseek.com/quick_start/pricing
+  - OpenAI models: https://developers.openai.com/api/docs/models
 - Prompt caching and the refusal fallback work with Claude only. With other providers, a content-filter stop still shows the polite refusal message.
 - Without a key for the chosen provider, the widget shows an offline message (the API answers 503). An unknown `CHAT_PROVIDER` does the same, and the rest of the site is unaffected.
-- Chats are not stored.
+- Arihu does not store chats; the provider may keep them under its own policy.
+- A `CHAT_MODEL` override must support the preset's reasoning effort (`low` for `gemini` and `openai`, `none` for `deepseek`).
 - Keep keys only in `.env`, which git ignores. Never paste them anywhere else.
-- Privacy: your chat provider receives visitors' messages. Update the Privacy page TODO in `frontend/src/content.ts` to name the provider you use (Philippine Data Privacy Act).
+- Privacy: your chat provider receives visitors' messages. DeepSeek says it processes and stores personal data in China. Update the Privacy page TODO in `frontend/src/content.ts` to name the provider you use (Philippine Data Privacy Act).
 
 ## Staff guide (Django admin)
 

@@ -51,6 +51,8 @@ def run(client, c):
         ("anthropic", "ANTHROPIC_API_KEY", "claude-opus-5-6", None),
         ("gemini", "GEMINI_API_KEY", "gemini-flash-latest", GEMINI_URL),
         ("grok", "XAI_API_KEY", "grok-4.7-latest", "https://api.x.ai/v1"),
+        ("deepseek", "DEEPSEEK_API_KEY", "deepseek-flash", "https://api.deepseek.com"),
+        ("openai", "OPENAI_API_KEY", "gpt-6-luna", "https://api.openai.com/v1"),
     ],
 )
 def test_resolve_defaults_and_override(settings, provider, setting, model, base_url):
@@ -66,7 +68,11 @@ def test_resolve_openai_compatible(settings):
     settings.CHAT_PROVIDER = "openai_compatible"
     settings.CHAT_API_KEY, settings.CHAT_BASE_URL, settings.CHAT_MODEL = "k", "http://x/v1", "m"
     cfg = resolve_provider()
-    assert (cfg["base_url"], cfg["model"], cfg["extra"]) == ("http://x/v1", "m", {})
+    assert (cfg["base_url"], cfg["model"], cfg["extra"]) == (
+        "http://x/v1",
+        "m",
+        {"max_tokens": 2048},
+    )
 
 
 @pytest.mark.parametrize(
@@ -76,6 +82,8 @@ def test_resolve_openai_compatible(settings):
         {"CHAT_PROVIDER": "gemini", "GEMINI_API_KEY": ""},
         {"CHAT_PROVIDER": "grok", "XAI_API_KEY": ""},
         {"CHAT_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": ""},
+        {"CHAT_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": ""},
+        {"CHAT_PROVIDER": "openai", "OPENAI_API_KEY": ""},
         {"CHAT_PROVIDER": "openai_compatible", "CHAT_API_KEY": "k", "CHAT_MODEL": "m"},
         {"CHAT_PROVIDER": "openai_compatible", "CHAT_API_KEY": "k", "CHAT_BASE_URL": "http://x"},
         {"CHAT_PROVIDER": "openai_compatible", "CHAT_BASE_URL": "http://x", "CHAT_MODEL": "m"},
@@ -126,6 +134,7 @@ def test_grok_call_has_no_reasoning_effort(client, settings):
     out, ctor = run(client, c)
     kw = c.chat.completions.create.call_args.kwargs
     assert "reasoning_effort" not in kw and kw["model"] == "grok-4.7-latest"
+    assert kw["max_tokens"] == 2048 and "max_completion_tokens" not in kw
     assert ctor.call_args.kwargs["base_url"] == "https://api.x.ai/v1"
     assert out.endswith("event: done\ndata: {}\n\n")
 
@@ -186,9 +195,12 @@ def test_provider_name_is_normalised_by_settings(monkeypatch):
     monkeypatch.setenv("CHAT_PROVIDER", " Gemini ")
     monkeypatch.setenv("CHAT_MODEL", " m ")
     monkeypatch.setenv("CHAT_BASE_URL", " http://x ")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "dummy-deepseek")
+    monkeypatch.setenv("OPENAI_API_KEY", "dummy-openai")
     importlib.reload(mod)
     try:
         assert (mod.CHAT_PROVIDER, mod.CHAT_MODEL, mod.CHAT_BASE_URL) == ("gemini", "m", "http://x")
+        assert (mod.DEEPSEEK_API_KEY, mod.OPENAI_API_KEY) == ("dummy-deepseek", "dummy-openai")
     finally:
         monkeypatch.undo()
         importlib.reload(mod)

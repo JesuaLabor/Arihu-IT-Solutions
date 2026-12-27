@@ -20,18 +20,31 @@ REFUSAL = "I can't help with that. Please use the contact form."
 LIMITS = {"user": 1000, "assistant": 5000}
 TOTAL_LIMIT = 12000
 # provider: (base_url, key setting, default model, extra kwargs)
-# shortcut: the *-latest aliases (gemini-flash-latest, grok-4.7-latest) move over time, pin an exact
-# model via CHAT_MODEL when stability matters.
+# The output limit lives here because some OpenAI reasoning models reject max_tokens.
+# shortcut: aliases (gemini-flash-latest, grok-4.7-latest, deepseek-flash) move over time, pin an
+# exact model via CHAT_MODEL when stability matters.
 PROVIDERS = {
     "anthropic": (None, "ANTHROPIC_API_KEY", "claude-opus-5-6", {}),
     "gemini": (
         "https://generativelanguage.googleapis.com/v1beta/openai/",
         "GEMINI_API_KEY",
         "gemini-flash-latest",
-        {"reasoning_effort": "low"},
+        {"max_tokens": 2048, "reasoning_effort": "low"},
     ),
-    "grok": ("https://api.x.ai/v1", "XAI_API_KEY", "grok-4.7-latest", {}),
-    "openai_compatible": (None, "CHAT_API_KEY", "", {}),
+    "grok": ("https://api.x.ai/v1", "XAI_API_KEY", "grok-4.7-latest", {"max_tokens": 2048}),
+    "deepseek": (
+        "https://api.deepseek.com",
+        "DEEPSEEK_API_KEY",
+        "deepseek-flash",
+        {"max_tokens": 2048, "reasoning_effort": "none"},  # thinking is on by default
+    ),
+    "openai": (
+        "https://api.openai.com/v1",
+        "OPENAI_API_KEY",
+        "gpt-6-luna",
+        {"max_completion_tokens": 2048, "reasoning_effort": "low"},
+    ),
+    "openai_compatible": (None, "CHAT_API_KEY", "", {"max_tokens": 2048}),
 }
 
 
@@ -138,7 +151,6 @@ def stream_reply_openai(messages: list[dict[str, str]], cfg: dict) -> Iterator[s
         stream = client.chat.completions.create(
             model=cfg["model"],
             messages=[{"role": "system", "content": SYSTEM_PROMPT}, *messages],
-            max_tokens=2048,
             stream=True,
             **cfg["extra"],
         )

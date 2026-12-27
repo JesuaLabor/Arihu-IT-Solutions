@@ -203,7 +203,7 @@ What the frontend sends:
 Processing order:
 1. Throttle (429).
 2. Validation (400).
-3. If env `ANTHROPIC_API_KEY` is unset or empty, return **503** `{"detail": "Chat is unavailable right now. Please use the contact form."}`.
+3. If the selected provider's key (section 7.1) is unset or empty, return **503** `{"detail": "Chat is unavailable right now. Please use the contact form."}`.
 4. Otherwise return **200** and stream.
 
 200 response headers:
@@ -242,9 +242,11 @@ Frontend parsing:
 | `anthropic` (default) | `ANTHROPIC_API_KEY` | Anthropic API | `claude-opus-5-6` | `anthropic` (Messages API, streaming, prompt caching, refusal fallback, effort low) |
 | `gemini` | `GEMINI_API_KEY` | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-flash-latest` | `openai` (Chat Completions, `stream=True`) |
 | `grok` | `XAI_API_KEY` | `https://api.x.ai/v1` | `grok-4.7-latest` | `openai` |
+| `deepseek` | `DEEPSEEK_API_KEY` | `https://api.deepseek.com` | `deepseek-flash` | `openai` |
+| `openai` | `OPENAI_API_KEY` | `https://api.openai.com/v1` | `gpt-6-luna` | `openai` |
 | `openai_compatible` | `CHAT_API_KEY` | `CHAT_BASE_URL` (required) | none, `CHAT_MODEL` required | `openai` |
 
-OpenAI-compatible path: the system prompt is sent as the first `{"role": "system"}` message, followed by the validated user/assistant turns; `max_tokens` 2048 (headroom for models that count reasoning tokens against it); client `timeout=60`, `max_retries=1`. `gemini` additionally sends `reasoning_effort: "low"`. A `finish_reason` of `content_filter` is treated like an Anthropic refusal (fixed refusal message, separated by a blank line if text was already streamed). Missing key, unknown provider, or missing base URL/model → 503 before any upstream call. The response to the browser is identical across providers.
+OpenAI-compatible path: the system prompt is sent as the first `{"role": "system"}` message, followed by the validated user/assistant turns; an output limit of 2048 (headroom for models that count reasoning tokens against it), sent as `max_completion_tokens` for `openai` and as `max_tokens` for every other provider; client `timeout=60`, `max_retries=1`. `gemini` and `openai` additionally send `reasoning_effort: "low"`, and `deepseek` sends `reasoning_effort: "none"` (thinking off). Only `delta.content` is forwarded, never `reasoning_content`. A `finish_reason` of `content_filter` is treated like an Anthropic refusal (fixed refusal message, separated by a blank line if text was already streamed). Missing key, unknown provider, or missing base URL/model → 503 before any upstream call. The response to the browser is identical across providers.
 
 ## 8. Data model
 
