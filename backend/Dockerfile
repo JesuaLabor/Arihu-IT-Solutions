@@ -10,7 +10,9 @@ COPY . .
 # Settings import with zero env vars, so no secrets are needed at build time.
 RUN python manage.py collectstatic --noinput \
     && chmod +x entrypoint.sh \
-    && useradd --system --no-create-home app
+    && useradd --system --no-create-home app \
+    && mkdir media \
+    && chown app media
 USER app
 
 EXPOSE 8000

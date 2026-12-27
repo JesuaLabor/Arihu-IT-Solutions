@@ -2,7 +2,7 @@
 // Throttle counts persist in the DB cache, so clear them between local runs:
 //   docker compose exec backend python manage.py shell -c "from django.core.cache import cache; cache.clear()"
 import { expect, test } from '@playwright/test'
-import { clearMailbox, openChat, sendChat, waitForMail } from './helpers.ts'
+import { clearMailbox, MAILPIT, openChat, sendChat, waitForMail } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' }) // one worker owns the shared Mailpit inbox
 
@@ -20,7 +20,7 @@ for (const [kind, tab, button, subject] of [
     await page.getByRole('tab', { name: tab }).click()
     const form = page.getByRole('form', { name: kind === 'quote' ? 'Request a quote' : 'Send a message' })
     await form.getByLabel('Name').fill(name)
-    await form.getByLabel('Email').fill('e2e@example.ph')
+    await form.getByLabel('Email').fill('e2e@example.com')
     await form.getByLabel('Message').fill('Pageant on 14 Feb, 10 judges.')
     if (kind === 'quote') await form.getByLabel('Budget').selectOption('under_50k')
     await form.getByRole('checkbox').check()
@@ -32,7 +32,7 @@ for (const [kind, tab, button, subject] of [
     const mail = await waitForMail(request, new RegExp(kind, 'i'))
     expect(mail.Subject).toMatch(subject)
     expect(mail.To.map((t) => t.Address)).toContain('staff@arihu.example') // STAFF_EMAIL default; override via .env
-    const body = await (await request.get(`http://localhost:8025/api/v1/message/latest`)).json()
+    const body = await (await request.get(`${MAILPIT}/message/latest`)).json()
     expect(body.Text).toContain(name)
   })
 }
@@ -45,7 +45,7 @@ test('booking posts for real, confirms in Asia/Manila, hides the slot and emails
   await first.click()
   const form = page.getByRole('form', { name: 'Booking details' })
   await form.getByLabel('Name').fill('E2E Booker')
-  await form.getByLabel('Email').fill('booker@example.ph')
+  await form.getByLabel('Email').fill('booker@example.com')
   await form.getByLabel('Topic').selectOption('cloud')
   await form.getByRole('checkbox').check()
   const resp = page.waitForResponse((r) => r.url().endsWith('/api/bookings/') && r.request().method() === 'POST')
@@ -65,12 +65,12 @@ test('booking posts for real, confirms in Asia/Manila, hides the slot and emails
   await waitForMail(request, /./)
   await expect
     .poll(async () => {
-      const m = (await (await request.get('http://localhost:8025/api/v1/messages')).json()) as { messages: { To: { Address: string }[] }[] }
-      return m.messages.some((x) => x.To.some((t) => t.Address === 'booker@example.ph'))
+      const m = (await (await request.get(`${MAILPIT}/messages`)).json()) as { messages: { To: { Address: string }[] }[] }
+      return m.messages.some((x) => x.To.some((t) => t.Address === 'booker@example.com'))
     })
     .toBe(true)
-  const m = (await (await request.get('http://localhost:8025/api/v1/messages')).json()) as { messages: { Subject: string; To: { Address: string }[] }[] }
-  const staff = m.messages.find((x) => x.To.every((t) => t.Address !== 'booker@example.ph') && /book|consult/i.test(x.Subject))
+  const m = (await (await request.get(`${MAILPIT}/messages`)).json()) as { messages: { Subject: string; To: { Address: string }[] }[] }
+  const staff = m.messages.find((x) => x.To.every((t) => t.Address !== 'booker@example.com') && /book|consult/i.test(x.Subject))
   expect(staff, 'staff booking alert').toBeTruthy()
 })
 

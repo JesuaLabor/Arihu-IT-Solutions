@@ -50,7 +50,7 @@ export function InquiryForm({ kind }: { kind: 'contact' | 'quote' }) {
         <p>
           <strong>Thank you.</strong> We received your {kind === 'quote' ? 'quote request' : 'message'} and will reply by email.
         </p>
-        <button className="btn btn-outline" onClick={() => setStatus('idle')}>
+        <button className="btn" onClick={() => setStatus('idle')}>
           Send another
         </button>
       </div>

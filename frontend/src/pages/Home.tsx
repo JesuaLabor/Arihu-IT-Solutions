@@ -1,88 +1,128 @@
 import { Link } from 'react-router'
-import { Emblem } from '../components/Logo'
+import { Arrow } from '../components/Arrow'
+import { JobCard } from '../components/JobCard'
+import { JudgeDemo } from '../components/JudgeDemo'
 import { Meta } from '../components/Meta'
-import { home, services, tabulation } from '../content'
+import { PriceTiles } from '../components/PriceTiles'
+import { ServiceRows } from '../components/ServiceRows'
+import { Sign } from '../components/Sign'
+import { useNextSlot } from '../components/useNextSlot'
+import { consultation, demo, home, job, prices, servicesMore, tabulation } from '../content'
+
+// The visitor's own time zone, like the Book page.
+const shortTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const longTime = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export default function Home() {
+  const next = useNextSlot()
+  const free = next ? new Date(next) : null
   return (
     <>
       <Meta
         title="Arihu IT Solutions | Managed IT, software and tabulation"
         description="Arihu IT Solutions: managed IT, cloud, custom software, cybersecurity and real-time pageant tabulation for schools, barangays and LGUs."
       />
-      <section className="hero dark">
-        <div className="hex-bg" aria-hidden="true" />
-        <div className="container hero-grid">
-          <div>
-            <p className="eyebrow">Arihu IT Solutions</p>
-            <h1>{home.heroTitle}</h1>
-            <p>{home.heroText}</p>
-            <div className="actions">
-              <Link to="/book" className="btn">
-                Book a consultation
-              </Link>
-              <Link to="/services" className="btn btn-outline">
-                See our services
-              </Link>
+      <section className="hero on-obsidian">
+        <div className="hero-view">
+          <Sign />
+          <div className="hero-text">
+            <h1>
+              {home.title[0]} <br />
+              {home.title[1]}
+            </h1>
+            <div>
+              <p>{home.text}</p>
+              <div className="hero-action">
+                <Link to="/book" className="btn">
+                  {home.book}
+                </Link>
+                {free && (
+                  <Link to="/book" className="next-free">
+                    {home.nextFree} <span>{shortTime.format(free)}</span>
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
-          <Emblem className="hero-emblem" />
         </div>
+        <nav className="swatches" aria-label="On this page">
+          {home.chapters.map((c) => (
+            <a key={c.href} href={c.href} className={c.ground}>
+              <span>{c.label}</span>
+            </a>
+          ))}
+        </nav>
       </section>
 
-      <section className="section container" aria-labelledby="svc">
-        <h2 id="svc">What we do</h2>
-        <div className="grid grid-2">
-          {[...services, { key: 'tabulation', title: tabulation.title, text: 'Real-time pageant tabulation from ₱3,000 per event.' }].map((s) => (
-            <article className="card" key={s.key}>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-            </article>
-          ))}
+      <section id="tabulation" className="chapter on-lime" aria-labelledby="tabulation-title">
+        <h2 id="tabulation-title" className="display">
+          {demo.title}
+        </h2>
+        <div className="intro">
+          <p className="statement">{demo.statement}</p>
+          <p>{demo.text}</p>
         </div>
-        <p style={{ marginTop: '1rem' }}>
-          <Link to="/services">All services and pricing</Link>
+        <JudgeDemo />
+        <p className="actions">
+          <Link to={tabulation.demoHref} className="btn">
+            {tabulation.demoCta}
+          </Link>
+          <a href="#prices" className="text-link">
+            {demo.prices}
+          </a>
         </p>
       </section>
 
-      <section className="section container" aria-labelledby="why">
-        <h2 id="why">Why Arihu</h2>
-        <div className="grid grid-3">
-          {home.why.map((w) => (
-            <article className="card" key={w.title}>
-              <h3>{w.title}</h3>
-              <p>{w.text}</p>
-            </article>
-          ))}
+      <section id="services" className="chapter split on-offwhite" aria-labelledby="services-title">
+        <h2 id="services-title" className="display">
+          {home.chapters[1]!.label}
+        </h2>
+        <div>
+          <ServiceRows heading="h3" />
+          <Link to="/services" className="text-link">
+            {servicesMore}
+          </Link>
         </div>
       </section>
 
-      <section className="section container" aria-labelledby="proc">
-        <h2 id="proc">How it works</h2>
-        <ol className="grid grid-4" style={{ listStyle: 'none', padding: 0 }}>
-          {home.process.map((p, i) => (
-            <li className="card" key={p.title}>
-              <span className="step-num" aria-hidden="true">{i + 1}</span>
-              <h3>{p.title}</h3>
-              <p>{p.text}</p>
+      <section id="how" className="how on-anthracite" aria-labelledby="how-title">
+        <h2 id="how-title">{job.title}</h2>
+        <ol>
+          {job.steps.map((s) => (
+            <li key={s.clause}>
+              <JobCard step={s} />
+              <div>
+                <p className="statement">{s.clause}</p>
+                <p className="small">{s.note}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="band section dark">
-        <div className="container">
-          <h2>{home.ctaTitle}</h2>
-          <p>{home.ctaText}</p>
-          <div className="actions">
-            <Link to="/book" className="btn">
-              Book a consultation
-            </Link>
-            <Link to="/contact" className="btn btn-outline">
-              Send a message
-            </Link>
-          </div>
+      <section id="prices" className="chapter on-white" aria-labelledby="prices-title">
+        <PriceTiles>
+          <h2 id="prices-title" className="display">
+            {prices.title[0]} <br />
+            {prices.title[1]}
+          </h2>
+        </PriceTiles>
+        <div className="price-notes">
+          <p>{tabulation.priceNote}</p>
+          <p>{prices.rest}</p>
+          <Link to="/services#tabulation" className="text-link">
+            {prices.more}
+          </Link>
         </div>
+      </section>
+
+      <section id="book">
+        <Link to="/book" className="book on-obsidian">
+          <h2>{free ? consultation.next : consultation.any}</h2>
+          <Arrow />
+          {free && <p>{longTime.format(free)}.</p>}
+          <span className="book-word">{consultation.word}</span>
+        </Link>
       </section>
     </>
   )

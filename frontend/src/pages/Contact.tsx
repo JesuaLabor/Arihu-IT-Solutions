@@ -1,8 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
+import { Details } from '../components/Details'
 import { InquiryForm } from '../components/InquiryForm'
 import { Meta } from '../components/Meta'
-import { Todo } from '../components/Todo'
-import { contactAside, site } from '../content'
+import { contactAside, filled, site } from '../content'
 
 const tabs = [
   { id: 'contact', label: 'Message' },
@@ -12,6 +12,7 @@ const tabs = [
 export default function Contact() {
   const [tab, setTab] = useState<(typeof tabs)[number]['id']>('contact')
   const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const details = filled(site.contact)
 
   function onKey(e: KeyboardEvent, i: number) {
     const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null
@@ -23,53 +24,50 @@ export default function Contact() {
   }
 
   return (
-    <div className="container">
+    <div className="chapter split on-auto">
       <Meta title="Contact | Arihu IT Solutions" description="Send Arihu IT Solutions a message or request a quote." />
-      <div className="page-head">
-        <h1>Contact us</h1>
-      </div>
-      <div className="section-tight contact-grid">
-      <section>
-        <div role="tablist" aria-label="Type of inquiry" className="tabs">
-          {tabs.map((t, i) => (
-            <button
-              key={t.id}
-              ref={(el) => {
-                refs.current[i] = el
-              }}
-              role="tab"
-              id={`tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`panel-${t.id}`}
-              tabIndex={tab === t.id ? 0 : -1}
-              onClick={() => setTab(t.id)}
-              onKeyDown={(e) => onKey(e, i)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        {tabs.map((t) => (
-          <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id}>
-            <InquiryForm kind={t.id} />
+      <h1>Contact us</h1>
+      <div className="contact-grid">
+        <section>
+          <div role="tablist" aria-label="Type of inquiry" className="tabs">
+            {tabs.map((t, i) => (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  refs.current[i] = el
+                }}
+                role="tab"
+                id={`tab-${t.id}`}
+                aria-selected={tab === t.id}
+                aria-controls={`panel-${t.id}`}
+                tabIndex={tab === t.id ? 0 : -1}
+                onClick={() => setTab(t.id)}
+                onKeyDown={(e) => onKey(e, i)}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
-        ))}
-      </section>
-      <aside aria-label="Contact details">
-        <h2>Contact details</h2>
-        <ul style={{ listStyle: 'none', padding: 0 }}>
-          <li>Phone: <Todo>{site.contact.phone}</Todo></li>
-          <li>Email: <Todo>{site.contact.email}</Todo></li>
-          <li>Address: <Todo>{site.contact.address}</Todo></li>
-          <li>Facebook: <Todo>{site.contact.facebook}</Todo></li>
-        </ul>
-        <h2>What happens next</h2>
-        <ol>
-          {contactAside.next.map((n) => (
-            <li key={n}>{n}</li>
+          {tabs.map((t) => (
+            <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id}>
+              <InquiryForm kind={t.id} />
+            </div>
           ))}
-        </ol>
-      </aside>
+        </section>
+        <aside className="on-anthracite" aria-label={details.length ? contactAside.detailsTitle : contactAside.nextTitle}>
+          {details.length > 0 && (
+            <>
+              <h2>{contactAside.detailsTitle}</h2>
+              <Details items={details} />
+            </>
+          )}
+          <h2>{contactAside.nextTitle}</h2>
+          <ol>
+            {contactAside.next.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ol>
+        </aside>
       </div>
     </div>
   )

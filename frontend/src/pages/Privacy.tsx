@@ -3,12 +3,10 @@ import { privacy } from '../content'
 
 export default function Privacy() {
   return (
-    <div className="container">
+    <div className="chapter split on-auto">
       <Meta title="Privacy notice | Arihu IT Solutions" description="What personal data Arihu IT Solutions collects through this website, why, and who receives it." />
-      <div className="page-head">
-        <h1>{privacy.title}</h1>
-      </div>
-      <div className="prose section-tight">
+      <h1>{privacy.title}</h1>
+      <div className="prose">
         <p>{privacy.intro}</p>
         {privacy.sections.map((s) => (
           <section key={s.heading}>

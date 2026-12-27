@@ -1,6 +1,6 @@
-export function Emblem({ className }: { className?: string }) {
+function Emblem() {
   return (
-    <svg className={className} viewBox="222 85 356 410" aria-hidden="true" focusable="false">
+    <svg viewBox="222 85 356 410" aria-hidden="true" focusable="false">
       <polygon points="400.00,85.00 577.54,187.50 577.54,392.50 400.00,495.00 222.46,392.50 222.46,187.50" fill="#8CE600" />
       <polygon points="400.00,101.40 558.01,192.62 513.62,218.25 400.00,152.65 286.38,218.25 241.99,192.62" fill="#2E333B" />
       <polygon points="236.67,201.85 286.38,230.55 286.38,413.00 236.67,384.30" fill="#21252B" />
@@ -19,7 +19,7 @@ export function Logo() {
   return (
     <span className="logo">
       <Emblem />
-      <span className="logo-word">
+      <span>
         <span className="logo-name">Arihu</span>
         <span className="logo-sub">IT Solutions</span>
       </span>

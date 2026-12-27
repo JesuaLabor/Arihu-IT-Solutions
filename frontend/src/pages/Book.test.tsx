@@ -28,7 +28,7 @@ it('preselects the topic, and on 409 shows a message, refetches slots and keeps 
   await u.click((await screen.findAllByRole('button', { name: /AM|PM|:/ }))[0]!)
   expect(screen.getByLabelText(/^Topic/)).toHaveValue('tabulation_demo')
   await u.type(screen.getByLabelText(/^Name/), 'Ana Cruz')
-  await u.type(screen.getByLabelText(/^Email/), 'ana@example.ph')
+  await u.type(screen.getByLabelText(/^Email/), 'ana@example.com')
   await u.click(screen.getByRole('checkbox'))
   await u.click(screen.getByRole('button', { name: 'Confirm booking' }))
   expect(await screen.findByText(/just taken/)).toBeInTheDocument()
@@ -38,18 +38,28 @@ it('preselects the topic, and on 409 shows a message, refetches slots and keeps 
 })
 
 const SLOT = '2026-12-28T01:00:00Z'
-const renderBook = () =>
+const renderBook = (url = '/book') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <Book />
     </MemoryRouter>,
   )
+
+it.each([
+  ['Standard', 'Package: Standard'],
+  ['Platinum', ''],
+])('with package=%s in the link the notes start as "%s"', async (name, notes) => {
+  vi.stubGlobal('fetch', vi.fn(() => res(200, [{ start: SLOT }])))
+  renderBook(`/book?topic=tabulation&package=${name}`)
+  await userEvent.click(await screen.findByRole('button', { name: /AM|PM|:/ }))
+  expect(screen.getByLabelText(/^Notes/)).toHaveValue(notes)
+})
 
 async function fillAndSubmit() {
   const u = userEvent.setup()
   await u.click(await screen.findByRole('button', { name: /AM|PM|:/ }))
   await u.type(screen.getByLabelText(/^Name/), 'Ana Cruz')
-  await u.type(screen.getByLabelText(/^Email/), 'ana@example.ph')
+  await u.type(screen.getByLabelText(/^Email/), 'ana@example.com')
   await u.selectOptions(screen.getByLabelText(/^Topic/), 'cloud')
   await u.click(screen.getByRole('checkbox'))
   await u.click(screen.getByRole('button', { name: 'Confirm booking' }))

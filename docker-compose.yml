@@ -19,6 +19,8 @@ services:
       POSTGRES_PORT: "5432"
       EMAIL_HOST: mailpit
       EMAIL_PORT: "1025"
+    volumes:
+      - media:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -33,6 +35,8 @@ services:
     build: ./frontend
     ports:
       - "127.0.0.1:8080:80"
+    volumes:
+      - media:/srv/media:ro
     depends_on:
       backend:
         condition: service_healthy
@@ -44,3 +48,4 @@ services:
 
 volumes:
   pgdata:
+  media:

@@ -2,20 +2,30 @@ import type { BudgetKey, ServiceKey, TopicKey } from './api'
 
 // All visible copy lives here. Items marked TODO are unconfirmed drafts.
 
+export interface Detail {
+  label: string
+  value: string
+}
+
+/** Values that still start with TODO show in development only, so the owner can find them and visitors never see them. */
+export const filled = (details: Detail[]) => details.filter((d) => d.value && (import.meta.env.DEV || !d.value.startsWith('TODO')))
+
 export const site = {
   name: 'Arihu IT Solutions',
   tagline: 'Practical IT for schools, barangays, LGUs and growing businesses.', // TODO: confirm tagline
+  signAlt: 'The Arihu IT Solutions sign: raised dark lettering and the cube emblem on frosted acrylic, lit in lime.',
   // TODO: replace placeholders with real contact details
-  contact: {
-    phone: 'TODO: phone number',
-    email: 'TODO: email address',
-    address: 'TODO: office address',
-    facebook: 'TODO: Facebook page',
-  },
+  contact: [
+    { label: 'Phone', value: 'TODO: phone number' },
+    { label: 'Email', value: 'TODO: email address' },
+    { label: 'Address', value: 'TODO: office address' },
+    { label: 'Facebook', value: 'TODO: Facebook page' },
+  ],
 }
 
 export const nav = [
   { to: '/services', label: 'Services' },
+  { to: '/projects', label: 'Projects' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ]
@@ -43,72 +53,160 @@ export const budgetOptions: { key: BudgetKey; label: string }[] = [
 ]
 
 export const home = {
-  heroTitle: 'IT that keeps your organization running.', // TODO: confirm headline
-  heroText:
-    'Arihu IT Solutions helps schools, barangays, LGUs and small businesses with managed IT, cloud, custom software, cybersecurity and real-time event tabulation.', // TODO
-  why: [
-    { title: 'Built for the Philippines', text: 'Pricing in pesos and support that understands schools, barangays and LGUs.' }, // TODO
-    { title: 'Plain-language advice', text: 'We explain options clearly, so you can decide with confidence.' }, // TODO
-    { title: 'Accountable work', text: 'Clear scope, written quotations and records you can audit.' }, // TODO
+  title: ['IT for schools,', 'barangays and LGUs.'], // TODO: confirm headline
+  text: 'Arihu IT Solutions looks after your computers, network, cloud and security, builds the software you need, and tabulates pageants live.', // TODO
+  book: 'Book a consultation',
+  nextFree: 'Next free time:',
+  // The brand palette as a table of contents: each chapter owns one colour.
+  chapters: [
+    { href: '#tabulation', label: 'Try the tabulation', ground: 'on-lime' },
+    { href: '#services', label: 'What we do', ground: 'on-offwhite' },
+    { href: '#how', label: 'How a job runs', ground: 'on-anthracite' },
+    { href: '#prices', label: 'Prices', ground: 'on-white' },
+    { href: '#book', label: 'Free times', ground: 'on-obsidian' },
   ],
-  process: [
-    { title: 'Talk', text: 'Tell us what you need through the contact form or a 30-minute consultation.' },
-    { title: 'Plan', text: 'We confirm scope and send a written quotation.' },
-    { title: 'Deliver', text: 'We set up, run and support the solution.' },
-    { title: 'Support', text: 'We stay available after delivery.' }, // TODO
-  ],
-  ctaTitle: 'Ready to talk?',
-  ctaText: 'Book a free 30-minute consultation or send us a message.', // TODO: confirm "free"
 }
 
-export const services = [
-  { key: 'managed_it', title: 'Managed IT services', text: 'Help desk, device and network upkeep, and backups so your team keeps working.' }, // TODO: confirm scope
-  { key: 'cloud', title: 'Cloud and infrastructure', text: 'Email, storage and hosting set up and maintained, with a sensible migration plan.' }, // TODO: confirm scope
+export const demo = {
+  title: 'Be the fifth judge.',
+  statement: 'Four judges have scored this sample pageant and two candidates are tied. Your score sheet decides the winner.',
+  text: 'This is Tabulation Solutions on event day: judges score on their phones, the ranking is computed at once, and every score is kept for audit.',
+  prices: 'See prices',
+}
+
+/** The score sheet and the ranking board. The sample scores are in scoring.ts. */
+export const judgeDemo = {
+  sheet: 'Judge 5',
+  choose: 'Choose a candidate',
+  scoresFor: (name: string) => `Scores for ${name}`,
+  of: (max: number) => `of ${max}`,
+  yourScore: 'Your score',
+  reset: 'Reset scores',
+  board: 'Live ranking',
+  live: 'Updates live',
+  places: ['1st', '2nd', '3rd', '4th'],
+  leads: (by: string) => `leads by ${by}`,
+  behind: (by: string) => `${by} behind`,
+  settled: 'tie settled by question and answer',
+  tied: 'Tied',
+  note: 'Average of five judges.\nSample event, nothing is saved or sent.', // two lines on a phone, one on desktop
+  first: (name: string, total: string) => `${name} is now first with ${total}`,
+  shared: (names: string, total: string) => `${names} are tied for first with ${total}`,
+}
+
+export const services: { key: ServiceKey; title: string; text: string }[] = [
+  { key: 'managed_it', title: 'Managed IT services', text: 'Help desk, device and network upkeep, and backups, so your team keeps working.' }, // TODO: confirm scope
+  { key: 'cloud', title: 'Cloud and infrastructure', text: 'Email, storage and hosting, set up and maintained, with a migration plan you can follow.' }, // TODO: confirm scope
   { key: 'software', title: 'Custom software development', text: 'Web and mobile systems built around how your organization actually works.' }, // TODO: confirm scope
-  { key: 'cybersecurity', title: 'Cybersecurity', text: 'Security reviews, account hardening and staff awareness basics.' }, // TODO: confirm scope
+  { key: 'cybersecurity', title: 'Cybersecurity', text: 'Security reviews, account hardening and basic security training for your staff.' }, // TODO: confirm scope
+  { key: 'tabulation', title: 'Tabulation Solutions', text: 'Live pageant scoring with an operator on event day, from ₱3,000 per event.' },
 ]
+
+export const servicesMore = 'Services, add-ons and payment terms'
+
+export interface JobStep {
+  clause: string
+  note: string
+  /** Where the job stands, with the amount when money moved. */
+  status: { label: string; value?: string }
+  lines?: Detail[]
+  done?: string[]
+}
+
+// One sample job, further along in every step.
+const steps: JobStep[] = [
+  {
+    clause: 'First you tell us what you need.',
+    note: 'Through the contact form or a 30-minute consultation.',
+    status: { label: 'New request' },
+    lines: [{ label: 'Package', value: 'to be confirmed' }],
+  },
+  {
+    clause: 'Then we quote it in writing.',
+    note: 'We confirm the scope before any work starts.',
+    status: { label: 'Quotation' },
+    // Inside the published price ranges below; keep the sums right.
+    lines: [
+      { label: 'Standard package', value: '₱12,000' },
+      { label: 'Tablets for judges, 5\u00a0at\u00a0₱400', value: '₱2,000' },
+      { label: 'Total', value: '₱14,000' },
+    ],
+  },
+  {
+    clause: 'Then we set it up and run it.',
+    note: 'We set up, run and support the solution.',
+    status: { label: 'Down payment, 50%', value: '₱7,000 received' },
+    done: ['Contestants and criteria loaded', 'Rehearsal run done', 'Judges signed in'],
+  },
+  {
+    clause: 'And we stay after delivery.',
+    note: 'We remain available when you need us.', // TODO
+    status: { label: 'Balance', value: '₱7,000 paid' },
+    done: ['Results signed', 'PDF results released', 'Audit report kept'],
+  },
+]
+
+export const job = {
+  title: 'How a job runs',
+  card: 'Sample job',
+  event: 'Municipal pageant, 12\u00a0contestants, 5\u00a0judges',
+  steps,
+}
+
+export const prices = {
+  title: ['Pageant tabulation', 'prices'],
+  more: 'Add-ons and payment terms',
+  rest: 'Everything else is quoted in writing after a free 30-minute consultation.', // TODO: confirm "free"
+}
+
+export const consultation = {
+  next: 'Next free 30-minute consultation:',
+  any: 'Book a free 30-minute consultation.', // TODO: confirm "free"
+  word: 'Book',
+}
 
 export const tabulation = {
   title: 'Tabulation Solutions',
-  intro:
-    'Real-time pageant tabulation from ₱3,000 per event, for schools, barangays, LGUs and event organizers. Judges score on phones or tablets, results are computed instantly, and every score is recorded for audit.',
+  statement: 'Real-time pageant tabulation from ₱3,000 per event, for schools, barangays, LGUs and event organizers.',
+  text: 'Judges score on phones or tablets, results are computed instantly, and every score is recorded for audit.',
   includedTitle: 'Every package includes',
   included: [
     'Setup of contestants, judges, rounds and criteria before the event',
-    'An ARIHU operator running the system on event day',
+    'An Arihu operator running the system on event day',
     'Automatic ranking with tie-break rules',
     'Official PDF results ready to sign',
   ],
   packages: [
     {
       name: 'Basic',
+      ground: 'on-offwhite',
       bestFor: 'School, barangay or small organization pageant (up to 15 contestants, 3–5 judges, 2–3 rounds)',
-      includes: 'Event setup; judges score on their own phones; on-site operator; PDF results',
+      includes: ['Event setup', 'Judges score on their own phones', 'On-site operator', 'PDF results'],
       price: '₱3,000 – ₱6,000',
     },
     {
       name: 'Standard',
+      ground: 'on-anthracite',
       bestFor: 'Municipal pageant, college intramurals, fiesta queen',
-      includes:
-        'Everything in Basic, plus a rehearsal run, signed judge score sheets, special awards, and live results on screen',
+      includes: ['Everything in Basic', 'Rehearsal run', 'Signed judge score sheets', 'Special awards', 'Live results on screen'],
       price: '₱8,000 – ₱15,000',
     },
     {
       name: 'Premium',
+      ground: 'on-lime',
       bestFor: 'City or provincial pageant, multi-day events with cuts (e.g. Top 10 → Top 5)',
-      includes:
-        'Everything in Standard, plus tablets for judges, a second operator, full audit report, and support for preliminaries and finals',
+      includes: ['Everything in Standard', 'Tablets for judges', 'Second operator', 'Full audit report', 'Support for preliminaries and finals'],
       price: '₱20,000 – ₱40,000+',
     },
   ],
   priceNote: 'The final price within each range depends on the number of contestants, judges and rounds.',
   addOnsTitle: 'Add-ons',
   addOns: [
-    { name: 'Tablet rental for judges', price: '₱300 – ₱500 per tablet per day' },
-    { name: 'Travel outside the city', price: 'Transport and meals, or a flat ₱1,000 – ₱3,000' },
+    { name: 'Tablet rental for judges', price: '₱300\u00a0–\u00a0₱500 per tablet per day' },
+    { name: 'Travel outside the city', price: 'Transport and meals, or a flat ₱1,000\u00a0–\u00a0₱3,000' },
     { name: 'Extra event day (preliminaries, talent night)', price: '50% of the package price per day' },
     { name: "Rush setup (less than 3 days' notice)", price: '+20% of the package price' },
-    { name: 'Event branding on screens and reports (logo and colours)', price: '₱1,000 – ₱2,000' },
+    { name: 'Event branding on screens and reports (logo and colours)', price: '₱1,000\u00a0–\u00a0₱2,000' },
   ],
   bookingTitle: 'Payment and booking',
   bookingSteps: [
@@ -122,12 +220,34 @@ export const tabulation = {
   demoHref: '/book?topic=tabulation_demo',
 }
 
+export const projects = {
+  title: 'Projects',
+  text: 'Finished work for schools, barangays, LGUs and businesses.', // TODO: confirm
+  loading: 'Loading projects…',
+  error: 'We could not load the projects.',
+  retry: 'Try again',
+  // one sentence, split around its two links
+  none: {
+    start: 'Our finished projects will be listed here soon. Until then, ',
+    services: 'see what we do',
+    or: ' or ',
+    contact: 'send us a message',
+  },
+  visit: (host: string) => `Visit ${host}`,
+}
+
 export const about = {
   title: 'About Arihu IT Solutions',
   paragraphs: [
     'Arihu IT Solutions is a Philippine IT company that helps schools, barangays, LGUs and small businesses get dependable technology.', // TODO: confirm
     'We started with Tabulation Solutions, a real-time scoring system for pageants and events, and are growing into managed IT, cloud, software and security work.', // TODO: confirm history
     'We aim to keep things simple: clear scope, honest pricing and support you can reach.', // TODO: confirm
+  ],
+  whyTitle: 'Why Arihu',
+  why: [
+    { title: 'Built for the Philippines', text: 'Pricing in pesos and support that understands schools, barangays and LGUs.' }, // TODO
+    { title: 'Plain-language advice', text: 'We explain options clearly, so you can decide with confidence.' }, // TODO
+    { title: 'Accountable work', text: 'Clear scope, written quotations and records you can audit.' }, // TODO
   ],
   facts: [
     { label: 'Founded', value: 'TODO: year' },
@@ -144,8 +264,13 @@ export const privacy = {
     { heading: 'Why we collect it', text: 'To reply to your inquiry, prepare a quotation, hold your consultation slot and answer your questions.' },
     { heading: 'Chat messages are not stored', text: 'Chat messages are sent through our server to the AI provider Arihu uses to generate replies: Anthropic (Claude), Google (Gemini) or xAI (Grok). These providers are based in the United States, so chat text may be processed outside the Philippines. Arihu does not store chats. Please do not share sensitive personal details in chat.' }, // TODO: name the provider you have configured (CHAT_PROVIDER), or your openai_compatible vendor and its country
     { heading: 'Who receives your data', text: 'Arihu staff receive inquiries and bookings by email and in our admin system. The AI provider receives chat text only. We do not sell your data. This website loads its fonts from our own server, not from third parties.' },
-    { heading: 'Your rights and contact', text: 'You may ask to see, correct or delete your data. Contact us using the details on the Contact page.' }, // TODO: add data protection officer contact and retention period
+    { heading: 'Your rights and contact', text: 'You may ask to see, correct or delete your data. Contact us through the Contact page. If a project on this website shows or names you and you want that changed, contact us.' }, // TODO: add data protection officer contact and retention period
   ],
+}
+
+export const footer = {
+  message: 'Send us a message',
+  privacy: 'Privacy',
 }
 
 export const consentText = 'I agree to the processing of my details as described in the'
@@ -158,6 +283,8 @@ export const chat = {
 }
 
 export const contactAside = {
+  detailsTitle: 'Contact details',
+  nextTitle: 'What happens next',
   next: [
     'We read your message within one business day.', // TODO: confirm response time
     'We reply by email, or call if you left a number.', // TODO: confirm

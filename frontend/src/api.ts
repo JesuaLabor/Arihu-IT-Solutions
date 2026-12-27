@@ -32,6 +32,19 @@ export interface ChatMessage {
   content: string
 }
 
+export interface Project {
+  id: number
+  title: string
+  service: ServiceKey
+  summary: string
+  /** Path on this origin. */
+  image: string
+  image_alt: string
+  client: string
+  year: number | null
+  link: string
+}
+
 export class ApiError extends Error {
   status: number
   /** First server message per field, from a 400 body. */
@@ -83,6 +96,8 @@ const postJson = <T>(path: string, body: unknown, signal?: AbortSignal) =>
 
 export const getSlots = (signal?: AbortSignal) =>
   request<{ start: string }[]>('/api/slots/', { signal }).then((s) => s.map((x) => x.start))
+
+export const getProjects = (signal?: AbortSignal) => request<Project[]>('/api/projects/', { signal })
 
 export const postInquiry = (p: InquiryPayload) => postJson<{ id: number }>('/api/inquiries/', p)
 

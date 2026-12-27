@@ -1,0 +1,161 @@
+/* Fifth-judge demo: a white score sheet and an obsidian ranking board on the lime chapter. */
+.judge-demo {
+  --jd-title: clamp(1.5rem, 2.5vw, 2.5rem);
+  --jd-text: 1.125rem;
+  --jd-small: 0.875rem;
+  --jd-pad: 12px;
+  --jd-gap: 4px;
+  position: relative; z-index: 35; background: var(--lime); /* above the chat button (30), below the sticky site header (40) */
+  display: grid;
+  gap: 8px;
+  font: 400 var(--jd-text) / 1.35 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.judge-demo h3 { margin: 0; font: 700 var(--jd-text) / 1.35 var(--font-head); }
+.judge-demo p { margin: 0; }
+.judge-demo strong { font-weight: 500; }
+.judge-demo :focus-visible { outline: 3px solid var(--obsidian); outline-offset: 2px; }
+
+.judge-demo button {
+  min-height: 44px;
+  padding: 0 0.875em;
+  border: 0;
+  border-radius: 999px;
+  font: 500 1em / 1.2 var(--font-body);
+  font-variant-numeric: inherit;
+  background: color-mix(in srgb, var(--anthracite) 10%, var(--white));
+  color: var(--obsidian);
+  cursor: pointer;
+}
+.judge-demo button:active { transform: scale(0.97); }
+@media (hover: hover) {
+  .judge-demo button:hover { background: color-mix(in srgb, var(--anthracite) 20%, var(--white)); }
+  .jd-score input:hover { --jd-ring: 4px; }
+}
+.judge-demo button[aria-pressed='true'] { background: var(--obsidian); color: var(--white); }
+
+/* score sheet */
+.jd-sheet {
+  display: grid;
+  grid-template: auto auto 1fr auto / auto 1fr;
+  align-items: center;
+  gap: 10px 4px;
+  padding: var(--jd-pad);
+  font-size: 1rem;
+  background: var(--white);
+  color: color-mix(in srgb, var(--anthracite) 78%, var(--white));
+}
+.jd-sheet h3, .jd-sheet label, .jd-sheet strong { color: var(--obsidian); }
+.jd-sheet h3, .jd-candidates, .jd-scores { grid-column: 1 / -1; }
+.jd-candidates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.jd-candidates button { display: flex; align-items: center; justify-content: space-between; text-align: left; }
+/* Right-aligned, so the total closes the column of scores above it. */
+.jd-sum { order: 1; text-align: right; text-wrap: balance; }
+.jd-sum strong { font: 700 var(--jd-title) / 1.2 var(--font-head); font-variant-numeric: tabular-nums; }
+
+/* The wrapper draws the track and its filled part, so every engine shows the same slider. */
+.jd-scores { display: grid; gap: 8px; }
+.jd-score { --jd-ring: 6px; display: grid; grid-template-columns: 1fr auto; }
+.jd-score::before, .jd-score::after {
+  content: '';
+  grid-area: 2 / 1 / 3 / 3;
+  align-self: center;
+  height: 10px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--anthracite) 55%, var(--white));
+}
+.jd-score::after { width: calc(16px + var(--at) * (100% - 32px)); background: var(--obsidian); }
+.jd-score input {
+  grid-area: 2 / 1 / 3 / 3;
+  z-index: 1;
+  width: calc(100% + 12px);
+  height: 44px;
+  margin: 0 -6px;
+  border-radius: 22px;
+  appearance: none;
+  background: none;
+  cursor: grab;
+}
+.jd-score input:active { --jd-ring: 3px; cursor: grabbing; }
+.jd-score input:focus-visible { outline-offset: -3px; }
+/* A 32px disc inside a white ring. The 44px box is the touch target, because on touch only the thumb can be dragged. */
+.jd-score input::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: var(--jd-ring) solid var(--white);
+  border-radius: 50%;
+  background: var(--obsidian);
+}
+.jd-score input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: var(--jd-ring) solid var(--white);
+  border-radius: 50%;
+  background: var(--obsidian);
+}
+.jd-score input::-moz-range-track { background: none; }
+/* Without this, a swipe that scrolls the page from on top of a track also changes the score. */
+@media (pointer: coarse) {
+  .jd-score input { pointer-events: none; }
+  .jd-score input::-webkit-slider-thumb { pointer-events: auto; }
+  .jd-score input::-moz-range-thumb { pointer-events: auto; }
+}
+
+/* ranking board */
+.jd-board {
+  order: -1;
+  display: grid;
+  grid-template: auto 1fr auto / 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: var(--jd-pad);
+  background: var(--obsidian);
+  color: color-mix(in srgb, var(--white) 78%, var(--obsidian));
+}
+.jd-board h3, .jd-place, .jd-name, .jd-total { color: var(--white); }
+.jd-board p { font-size: var(--jd-small); }
+.jd-board ul, .jd-note { grid-column: 1 / -1; }
+.jd-note { white-space: pre-line; }
+.jd-board ul { align-self: stretch; display: grid; grid-auto-rows: 1fr; gap: var(--jd-gap); margin: 0; padding: 0; list-style: none; }
+.jd-board li {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr auto;
+  align-content: center;
+  align-items: baseline;
+  padding: 4px var(--jd-pad);
+  background: var(--anthracite);
+  transform: translateY(calc(var(--shift) * (100% + var(--jd-gap))));
+}
+.jd-place, .jd-name, .jd-total { font: 700 var(--jd-text) / 1.15 var(--font-head); letter-spacing: -0.01em; }
+.jd-place { font-size: 1rem; }
+/* Fixed width: WebKit keeps an auto column at the fallback font's width after the web font loads. */
+.jd-total { grid-area: 1 / 3; width: calc(3.1 * var(--jd-title)); font-size: var(--jd-title); font-variant-numeric: tabular-nums; text-align: right; }
+.jd-fact { grid-area: 2 / 2 / 3 / 4; font-size: var(--jd-small); }
+.jd-board .jd-first { z-index: 1; background: var(--lime); }
+.jd-first, .jd-first span { color: var(--obsidian); }
+.jd-news { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jd-board li { transition: transform 350ms cubic-bezier(0.5, 0, 0.15, 1); }
+}
+
+@media (min-width: 64rem) {
+  .judge-demo { --jd-small: 0.9375rem; --jd-pad: 24px; --jd-gap: 8px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .jd-sheet, .jd-board { gap: 16px; }
+  .jd-sheet { font-size: var(--jd-text); }
+  .jd-candidates { gap: 8px; }
+  .jd-scores { align-self: stretch; align-content: space-evenly; }
+  .jd-board { order: 0; }
+  .jd-board li { grid-template-columns: calc(2.75 * var(--jd-title)) 1fr auto; min-height: 96px; }
+  .jd-place, .jd-name { font-size: var(--jd-title); }
+  .jd-fact { font-size: var(--jd-text); }
+  .jd-note { white-space: normal; }
+}
+
+@media (forced-colors: active) {
+  .judge-demo button, .jd-score::before { border: 1px solid; }
+  .judge-demo button[aria-pressed='true'], .jd-score::after { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

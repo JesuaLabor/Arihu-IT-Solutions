@@ -33,13 +33,13 @@ Prerequisite: Docker with the Compose plugin.
 
 Ports are bound to `127.0.0.1` only.
 
-Stop (keeps the database):
+Stop (keeps your data):
 
 ```sh
 docker compose down
 ```
 
-Reset (also deletes the database volume):
+Reset. **This deletes everything you entered**: messages, bookings, projects and their pictures.
 
 ```sh
 docker compose down -v
@@ -109,18 +109,27 @@ Sign in at `/admin/`. Times are shown in Asia/Manila.
 - **Availability rules.** Each rule is a weekday (0 = Monday ... 6 = Sunday) plus a start and end time in Manila time. Visitors see 30-minute slots, up to 14 days ahead.
   - Defaults are Mon-Fri 09:00-17:00. They are seeded at startup only when no rules exist.
   - If you delete all rules, the defaults come back on the next backend restart.
+- **Projects.** What you add here shows on the `/projects` page.
+  - Click "Add project" and fill in the title, kind of work, a short summary, one picture and a line that says what the picture shows. Client, year and link are optional.
+  - "Show on the website" is ticked by default. Untick it to hide a project without deleting it.
+  - Lower "Order" numbers come first, and the first project gets the large spot. With the same number, the newest comes first. You can change the order, and hide a project, straight from the list.
+  - Wide pictures work best: the page shows the middle part in a 16:10 frame, and tall or square pictures whole. Give a logo its own background.
+  - Pictures: JPG, PNG or WebP, up to 15 MB and 60 megapixels. They are shrunk for the web, and hidden photo data such as the location is removed.
+  - Name a client or show people only with their permission; for anyone under 18, a parent's.
+  - Hiding a project takes it off the page, but its picture can still be opened by its address. Delete the project to remove both.
 - **Holidays are not blocked automatically.** Cancel affected bookings, or edit the rules, by hand.
 
 ## Editing content
 
 | File | What it holds |
 |------|---------------|
-| `frontend/src/content.ts` | All page copy: contact details, services, About, privacy notice, chat greeting |
+| `frontend/src/content.ts` | All page copy: contact details, services, prices, About, privacy notice, chat greeting |
+| `frontend/src/scoring.ts` | The sample pageant in the judging demo: candidates, criteria and scores |
 | `backend/chat/prompt.py` | What the chat assistant knows about the company |
 
 Keep the two in sync. After editing, rebuild: `docker compose up --build -d --wait`.
 
-Draft text is marked `TODO`. List what is left:
+Draft text is marked `TODO`. Visitors never see a value that still starts with `TODO` (or its label); it appears once you fill it in. `npm run dev` shows these values highlighted. List what is left:
 
 ```sh
 grep -rn TODO frontend/src/content.ts backend/chat/prompt.py
@@ -134,6 +143,10 @@ Fill these before launch:
 - About page: founded year, city, team, history.
 - Privacy notice: data protection officer contact and retention period.
 - Response-time promises on the contact page, and whether the consultation is "free".
+
+### Pictures
+
+The wall sign and the five service objects in `frontend/src/assets/` are 3D renders built from the official logo shapes. Their scenes are in `art/`. To change one, edit the scene and run `art/render.sh` (needs Blender 5.3; the script lists the rest).
 
 ## Local development without Docker
 
@@ -158,7 +171,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Vite proxies `/api`, `/admin` and `/static` to `localhost:8000`. Use Node 26 (as CI does).
+Open http://localhost:5173. Vite proxies `/api`, `/admin`, `/static` and `/media` to `localhost:8000`. Use Node 26 (as CI does).
 
 ## Tests and CI
 
@@ -188,7 +201,13 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Set `E2E_BASE_URL` to test another address (default `http://localhost:8080`).
+`real-posts.spec.ts` sends test messages, books a free time and empties the Mailpit inbox. To leave your own data alone, run everything except that file:
+
+```sh
+npx playwright test mocked motion pages projects sign smoke
+```
+
+Set `E2E_BASE_URL` and `E2E_MAILPIT_URL` to test another copy (defaults `http://localhost:8080` and `http://localhost:8025/api/v1`).
 
 Throttle counts persist in the database. Reset them between runs:
 
@@ -207,8 +226,9 @@ nginx also limits POSTs per IP: contact/quote and booking forms 2 per minute aft
 ## Project layout
 
 ```
-backend/    Django project: config/ (settings), leads/ (inquiries), bookings/ (slots), chat/ (AI assistant)
+backend/    Django project: config/ (settings), leads/ (inquiries), bookings/ (slots), projects/ (finished work), chat/ (AI assistant)
 frontend/   React app: src/content.ts (copy), e2e/ (Playwright), nginx.conf (proxy, limits, headers)
+art/        3D scenes for the sign and the service pictures
 docs/       requirements.md, api.md, tasks.md, adr/
 docker-compose.yml   db, backend, web (nginx), mailpit
 .env.example         config template
@@ -229,9 +249,12 @@ This setup is for local Docker. Before you put it on the internet:
 - [ ] Serve over HTTPS. Add HSTS, secure cookies, `SECURE_PROXY_SSL_HEADER` and `CSRF_TRUSTED_ORIGINS` (not set in `settings.py` yet). Set `ALLOWED_HOSTS` to your domain.
 - [ ] Set `NUM_PROXIES` to the real number of proxies in front of Django. nginx counts as one. A wrong value lets visitors dodge or hit the throttle.
 - [ ] Configure real SMTP with `EMAIL_HOST` (and `EMAIL_PORT`). In compose it points to Mailpit, and with no `EMAIL_HOST` emails only print to logs. Set real `DEFAULT_FROM_EMAIL` and `STAFF_EMAIL`.
+- [ ] If another proxy or load balancer sits in front of nginx, pass on the visitor's real address (`real_ip` in `nginx.conf`). The limits count per address, so otherwise all visitors share one.
+- [ ] Set a memory limit on the backend container (about 1.5 GB), so several large picture uploads at once cannot use up the server's memory.
 - [ ] Use a Redis cache so throttling is atomic. The database cache can lose updates under load.
 - [ ] Set a spend limit with your chat provider (for example, the Anthropic workspace).
 - [ ] Restrict `/admin/` (IP allowlist or 2FA).
+- [ ] Back up both Docker volumes: `pgdata` (messages, bookings, projects) and `media` (project pictures).
 - [ ] Booking confirmation can be abused, since anyone can book with any email. Consider pending-until-confirmed bookings.
 - [ ] Remove dev tools (Mailpit, test dependencies) from the production images.
 - [ ] Pin base images by digest.

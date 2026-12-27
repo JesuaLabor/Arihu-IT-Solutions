@@ -5,7 +5,7 @@ import { AreaField, Consent, ErrorSummary, Honeypot, SelectField, TextField } fr
 import { Meta } from '../components/Meta'
 import { browserZone, SlotPicker } from '../components/SlotPicker'
 import { useSubmit } from '../components/useSubmit'
-import { topicOptions } from '../content'
+import { tabulation, topicOptions } from '../content'
 import { validatePerson, validateText, type Errors } from '../validation'
 
 const fullTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' })
@@ -14,14 +14,16 @@ const fieldNames = ['name', 'email', 'phone', 'company', 'topic', 'notes', 'cons
 export default function Book() {
   const [params] = useSearchParams()
   const topicParam = params.get('topic')
+  const packageParam = params.get('package')
   const [slots, setSlots] = useState<string[] | null>(null) // kept while refetching so the picker keeps its state
   const [loadError, setLoadError] = useState(false)
   const [slot, setSlot] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [v, setV] = useState({
-    name: '', email: '', phone: '', company: '', notes: '', consent: false, website: '',
+    name: '', email: '', phone: '', company: '', consent: false, website: '',
     topic: topicOptions.some((t) => t.key === topicParam) ? (topicParam as string) : '',
+    notes: tabulation.packages.some((p) => p.name === packageParam) ? `Package: ${packageParam}` : '',
   })
   const { status, errors, setErrors, general, setGeneral, run } = useSubmit(fieldNames)
   const set = <K extends keyof typeof v>(k: K) => (x: (typeof v)[K]) => setV((p) => ({ ...p, [k]: x }))
@@ -86,11 +88,9 @@ export default function Book() {
   }
 
   return (
-    <div className="container">
+    <div className="chapter split on-auto">
       <Meta title="Book a consultation | Arihu IT Solutions" description="Book a free 30-minute consultation with Arihu IT Solutions." />
-      <div className="page-head">
-        <h1>Book a consultation</h1>
-      </div>
+      <h1>Book a consultation</h1>
       {done ? (
         <div className="alert alert-ok" role="status" tabIndex={-1} ref={doneBox}>
           <p>
@@ -98,7 +98,7 @@ export default function Book() {
           </p>
         </div>
       ) : (
-        <section className="section-tight">
+        <section className="booking">
           <h2>1. Pick a time</h2>
           {notice && (
             <div className="alert alert-error" role="alert" tabIndex={-1} ref={noticeBox}>
@@ -109,7 +109,7 @@ export default function Book() {
           {loadError && (
             <div className="alert alert-error" role="alert">
               <p>We could not load available times.</p>
-              <button className="btn btn-outline" onClick={fetchSlots}>
+              <button className="btn" onClick={fetchSlots}>
                 Try again
               </button>
             </div>

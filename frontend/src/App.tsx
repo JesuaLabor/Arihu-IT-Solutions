@@ -9,13 +9,16 @@ import Contact from './pages/Contact'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Privacy from './pages/Privacy'
+import Projects from './pages/Projects'
 import Services from './pages/Services'
 
 function Layout() {
-  const { pathname } = useLocation()
+  const { pathname, hash, key } = useLocation()
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    const target = document.getElementById(hash.slice(1))
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash, key])
   return (
     <>
       <a className="skip-link" href="#main">
@@ -36,6 +39,7 @@ export const AppRoutes = () => (
     <Route element={<Layout />}>
       <Route index element={<Home />} />
       <Route path="services" element={<Services />} />
+      <Route path="projects" element={<Projects />} />
       <Route path="about" element={<About />} />
       <Route path="contact" element={<Contact />} />
       <Route path="book" element={<Book />} />

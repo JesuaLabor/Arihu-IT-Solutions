@@ -36,7 +36,7 @@ export function SlotPicker({ slots, selected, onSelect }: Props) {
   if (!day) return null
   return (
     <div>
-      <p className="muted">Times are shown in your time zone: {browserZone()}.</p>
+      <p className="small">Times are shown in your time zone: {browserZone()}.</p>
       <div role="group" aria-label="Choose a day" className="day-chips">
         {days.map((d) => (
           <button key={d.key} type="button" className="day-chip" aria-pressed={d.key === day.key} onClick={() => setChosen(d.key)}>
@@ -47,7 +47,7 @@ export function SlotPicker({ slots, selected, onSelect }: Props) {
           </button>
         ))}
       </div>
-      <section className="slot-day" aria-labelledby="slot-day-title">
+      <section aria-labelledby="slot-day-title">
         <h3 id="slot-day-title">{dayLabel.format(day.date)}</h3>
         <ul className="slot-list">
           {day.slots.map((s) => (

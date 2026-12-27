@@ -14,3 +14,5 @@ test-results/
 .mypy_cache/
 *.tsbuildinfo
 .DS_Store
+art/out/
+media/

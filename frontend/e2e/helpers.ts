@@ -1,8 +1,34 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025/api/v1'
 
-export const routes = ['/', '/services', '/about', '/contact', '/book', '/privacy', '/no-such-page']
+export const routes = ['/', '/services', '/projects', '/about', '/contact', '/book', '/privacy', '/no-such-page']
+
+const project = (id: number, title: string, over = {}) => ({
+  id, title, service: 'software', summary: 'What we did for them.\nAnd a second line.', image: `/media/projects/${id}.webp`,
+  image_alt: `Picture of ${title}`, client: '', year: null as number | null, link: '', ...over,
+})
+export const sampleProjects = [
+  project(7, 'Records system', { client: 'a sample barangay', year: 2026, link: 'https://www.example.com/records' }),
+  project(3, 'Office cloud move', { service: 'cloud', year: 2025 }),
+  project(9, 'Office sign', { service: 'other', client: 'a sample company' }),
+]
+
+/** Stands in for the owner's projects, so no test depends on what has been entered. */
+export async function mockProjects(page: Page, list: unknown[] = sampleProjects) {
+  await page.route('**/api/projects/', (r) => r.fulfill({ json: list }))
+  await page.route('**/media/projects/*', (r) =>
+    r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="100%" height="100%" fill="#f8f9fa"/></svg>' }),
+  )
+}
+
+/** Opens a page and waits until it has stopped loading. */
+export async function visit(page: Page, route: string) {
+  await page.goto(route)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByText(/^Loading/)).toHaveCount(0)
+}
 
 export async function clearMailbox(request: APIRequestContext) {
   const r = await request.delete(`${MAILPIT}/messages`)
@@ -43,3 +69,12 @@ export async function sendChat(page: Page, text: string) {
   await page.getByLabel('Your message').fill(text)
   await page.getByRole('button', { name: 'Send' }).click()
 }
+
+/** Zero axe violations, once no colour transition is halfway. */
+export async function expectNoViolations(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+}
+
+export const noSidewaysScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)

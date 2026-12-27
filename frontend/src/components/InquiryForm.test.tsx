@@ -17,7 +17,7 @@ const json = (status: number, body: unknown) =>
 async function fillValid() {
   const u = userEvent.setup()
   await u.type(screen.getByLabelText(/^Name/), 'Ana Cruz')
-  await u.type(screen.getByLabelText(/^Email/), 'ana@example.ph')
+  await u.type(screen.getByLabelText(/^Email/), 'ana@example.com')
   await u.type(screen.getByLabelText(/^Message/), 'Hello there')
   await u.click(screen.getByRole('checkbox'))
   return u

@@ -1,0 +1,67 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrahead %}{{ block.super }}<link rel="icon" href="/favicon.svg">{% endblock %}
+
+{% comment %}
+Arihu colours for Django's admin variables: lime #8CE600, anthracite #262A30, obsidian #14181D,
+off-white #F8F9FA, white, and mixes of them. Success, warning, error and delete stay Django's.
+Lime is never text on a light ground. The three selectors mirror dark_mode.css (light, auto, dark).
+{% endcomment %}
+{% block extrastyle %}{{ block.super }}
+<style>
+html[data-theme="light"], :root {
+  --primary: #262A30; --secondary: #262A30; --accent: #8CE600; --primary-fg: #fff;
+  --body-fg: #262A30; --body-bg: #fff; --body-loud-color: #14181D;
+  --body-quiet-color: #5D5F64; --body-medium-color: #43474C;
+  --header-color: #fff; --header-branding-color: #fff; --header-bg: #262A30; --header-link-color: #fff;
+  --breadcrumbs-bg: #262A30; --breadcrumbs-fg: #fff; --breadcrumbs-link-fg: #fff;
+  --link-fg: #14181D; --link-hover-color: #43474C; --link-selected-fg: #14181D;
+  --hairline-color: #E9EAEA; --border-color: #C9CACB;
+  --darkened-bg: #F8F9FA; --selected-bg: #E9EAEA; --selected-row: #E8FACC;
+  --button-fg: #fff; --button-bg: #262A30; --button-hover-bg: #14181D;
+  --default-button-bg: #14181D; --default-button-hover-bg: #262A30;
+  --close-button-bg: #262A30; --close-button-hover-bg: #14181D;
+  --brand-button-edge: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #262A30; --primary-fg: #fff;
+    --body-fg: #F8F9FA; --body-bg: #14181D; --body-loud-color: #fff;
+    --body-quiet-color: #BABCBE; --body-medium-color: #E0E1E2;
+    --breadcrumbs-bg: #262A30; --breadcrumbs-link-fg: #fff;
+    --link-fg: #8CE600; --link-hover-color: #BAF066; --link-selected-fg: #8CE600;
+    --hairline-color: #262A30; --border-color: #4F5257;
+    --darkened-bg: #1D2126; --selected-bg: #262A30; --selected-row: #2C4117;
+    --close-button-bg: #262A30; --close-button-hover-bg: #43474C;
+    --brand-button-edge: #8CE600;
+  }
+}
+html[data-theme="dark"] {
+  --primary: #262A30; --primary-fg: #fff;
+  --body-fg: #F8F9FA; --body-bg: #14181D; --body-loud-color: #fff;
+  --body-quiet-color: #BABCBE; --body-medium-color: #E0E1E2;
+  --breadcrumbs-bg: #262A30; --breadcrumbs-link-fg: #fff;
+  --link-fg: #8CE600; --link-hover-color: #BAF066; --link-selected-fg: #8CE600;
+  --hairline-color: #262A30; --border-color: #4F5257;
+  --darkened-bg: #1D2126; --selected-bg: #262A30; --selected-row: #2C4117;
+  --close-button-bg: #262A30; --close-button-hover-bg: #43474C;
+  --brand-button-edge: #8CE600;
+}
+/* The header is obsidian; section bars keep the anthracite --header-bg. */
+#header { --header-bg: #14181D; --accent: #fff; --link-hover-color: #fff; }
+/* In dark mode an obsidian button would vanish into the page. */
+.button.default, input[type=submit].default, .submit-row input.default, .login .submit-row input {
+  border: 1px solid var(--brand-button-edge);
+}
+.login .submit-row input { --button-bg: #14181D; --button-hover-bg: #262A30; }
+/* Checkboxes: obsidian on light, lime on dark, instead of the browser's blue. */
+html { accent-color: var(--link-fg); }
+/* Lime ring with an obsidian halo, so focus shows on light and dark grounds. */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid #8CE600; outline-offset: 0; box-shadow: 0 0 0 4px #14181D;
+}
+#nav-sidebar .current-model { box-shadow: inset 4px 0 #8CE600; }
+#changelist-filter li.selected { border-left-color: #8CE600; font-weight: bold; }
+</style>
+{% endblock %}

@@ -8,7 +8,7 @@ Arihu IT Solutions is a Philippine IT company (prices in PHP; serves schools, ba
 
 ### Out of scope
 
-Client portal and logins; dark/light toggle; CMS or blog; .ics calendar invites; holiday blackout dates; storing chat transcripts; PWA/offline; prerendering/SSR for SEO; production deployment.
+Client portal and logins; dark/light toggle; a general CMS or blog (only projects are managed in the admin, see 2.1b and 2.5); .ics calendar invites; holiday blackout dates; storing chat transcripts; PWA/offline; prerendering/SSR for SEO; production deployment.
 
 ### User roles
 
@@ -24,20 +24,31 @@ Priority: **M** = Must, **S** = Should.
 **US-PAGE-1 (M)** As a visitor, I want clear Home, Services, About, Contact, Book and Privacy pages, so that I can understand Arihu and act.
 
 - AC-PAGE-1: Routes `/`, `/services`, `/about`, `/contact`, `/book`, `/privacy` each render with a header, footer, and a unique `<title>` and `<meta name="description">`.
-- AC-PAGE-2: Home contains hero, services grid, "why Arihu", process steps and a call to action, and contains no testimonials, client logos or statistics.
+- AC-PAGE-2: Home contains, in this order: the hero (the lit Arihu sign and links to each section), the judging demo (AC-DEMO), the five services, how a job runs, the tabulation packages and a call to action to book. It contains no testimonials, client logos or statistics. "Why Arihu" is on About.
 - AC-PAGE-3: Services lists managed IT, cloud and infrastructure, custom software, cybersecurity, and Tabulation Solutions. Tabulation shows Basic PHP 3k-6k, Standard PHP 8k-15k, Premium PHP 20k-40k+, the add-ons from the pricing doc, and a "Request a demo" CTA that leads to `/book` with topic "tabulation demo" preselected. The other four services are marked TODO in `src/content.ts`.
-- AC-PAGE-4: About shows draft text; every unconfirmed fact is marked TODO. Contact details (phone, email, Facebook) are TODO placeholders unless the user confirms real ones.
+- AC-PAGE-4: Unconfirmed facts and contact details (phone, email, address, Facebook) stay `TODO` values in `src/content.ts` until the owner confirms real ones. Visitors never see a `TODO` value or its label. In local development (`npm run dev`) they are shown and highlighted, so the owner can find them.
 - AC-PAGE-5: Contact has "message" and "quote" tabs (see 2.2). Book shows the slot picker grouped by day, then the details form (see 2.3).
-- AC-PAGE-6: Privacy states what is collected (inquiry, booking, chat messages in transit), why, that chats are not stored, and who receives the data.
+- AC-PAGE-6: Privacy states what is collected (inquiry, booking, chat messages in transit), why, that chats are not stored, and who receives the data. It also says how someone shown or named in a project can ask for a change.
 - AC-PAGE-7: Given an unknown URL, when visited, then the 404 page renders with a link home and the SPA does not blank.
 - AC-PAGE-8: Header nav and a lime "Book a consultation" button are on every page; the footer links Privacy.
+- AC-PAGE-9: Home shows the next free consultation time from `GET /api/slots/`, in the visitor's own time zone. When the request fails or there are no free slots, Home shows no time and no error, and booking is still one click away.
+- AC-PAGE-10: The hero sign is a still picture first. When the browser supports it, the sign then lights up once and the light follows the pointer or the scroll. The still picture stays when the visitor asks for reduced motion, saves data, or has no WebGL.
+- AC-PAGE-11: Contact, Book, Privacy and the chat window follow the visitor's light or dark device setting, with no switch. Home, Services, About, 404, the header and the footer look the same in both.
+
+### 2.1a Judging demo (Home)
+
+- AC-DEMO-1: The visitor is the fifth judge of a sample pageant. Three sliders score each of four candidates: Beauty and poise (40), Question and answer (30), Talent (30).
+- AC-DEMO-2: A candidate's total is the average of five judges, shown with two decimals. The ranking updates at once when a score changes. A tie goes to the higher Question and answer score; candidates still equal after that are both marked "Tied" and share the rank.
+- AC-DEMO-3: At the start two candidates are tied at 88.60 and San Isidro is first on Question and answer. One more point for Poblacion puts Poblacion first with 88.80. "Reset scores" restores the start.
+- AC-DEMO-4: The demo says it is a sample event and sends nothing to the server.
+- AC-DEMO-5: It works with a keyboard and with a thumb at 375 px, and a change of first place is announced to screen readers.
 
 **US-BRAND-1 (M)** As the company, I want the site to follow the brand guide, so that it is recognisable.
 
 - AC-BRAND-1: CSS variables define Cyber Lime #8CE600, Anthracite #262A30, Obsidian #14181D, Off-White #F8F9FA and White; no other brand colours are hard-coded.
 - AC-BRAND-2: Headings and the brand name use Montserrat 700/500; body uses Inter 400/500. Both are self-hosted (@fontsource), with no requests to Google Fonts (check the network tab).
 - AC-BRAND-3: No lime text on a light background. Lime appears as fill, border or icon only, or as text on Obsidian/Anthracite (header lockup "IT Solutions").
-- AC-BRAND-4: No shadows on the logo mark. The header lockup is at least 150 px wide. `favicon.svg` is the cube emblem and is legible at 16 px.
+- AC-BRAND-4: No shadows or effects on the logo mark in the header, footer and favicon. The hero sign is a rendered picture of the "Frosted Acrylic Signage" application in the brand PDF (Figure 3) and uses the official emblem shapes. The header lockup is at least 150 px wide. `favicon.svg` is the cube emblem and is legible at 16 px.
 - AC-BRAND-5: The logo uses the SVG polygons only; the wordmark "Arihu / IT Solutions" is HTML text, not SVG `<text>`. Visual check against Figure 1 of the brand PDF.
 
 **US-A11Y-1 (M)** As a visitor using a keyboard or assistive tech, I want an accessible site.
@@ -48,6 +59,16 @@ Priority: **M** = Must, **S** = Should.
 - AC-A11Y-4: Touch targets are at least 44x44 px at a 375 px viewport.
 - AC-A11Y-5: The axe check (`@axe-core/playwright`) reports zero violations on every page, including 404.
 - AC-A11Y-6: The layout works at 375 px width with no horizontal scroll.
+- AC-A11Y-7: With `prefers-reduced-motion`, nothing moves by itself and all content is visible. The sign's switch-on never flashes more than once (photosensitivity).
+
+### 2.1b Projects
+
+**US-PROJ-1 (M)** As a visitor, I want to see finished projects, so that I can judge the work.
+
+- AC-PROJ-1: `/projects` lists every project marked "Show on the website" with its picture, title, kind of work and summary, and with the client, year and link where they are given. The header and the footer link to the page.
+- AC-PROJ-2: Projects are sorted by "Order", lowest number first. Projects with the same number are sorted newest added first. The first one gets the large spot. A wide picture fills its frame (16:10); a tall or square one is shown whole.
+- AC-PROJ-3: With no published projects the page says so and links to Services and Contact. While loading it shows a loading state. When the request fails it shows an error with "Try again".
+- AC-PROJ-4: The page works with 1, 2, 3 and 30 projects, with no sideways scroll at 320 px and 375 px and no axe violations. It looks the same in light and dark, like Home and Services.
 
 ### 2.2 Contact and quote forms
 
@@ -87,6 +108,7 @@ Priority: **M** = Must, **S** = Should.
 - AC-BOOK-11: More than 5 booking POSTs per hour from one client returns 429.
 - AC-BOOK-12: Bookings carry the same `website` honeypot as inquiries: a filled honeypot returns a fake 201 `{id: 0, start}` and saves nothing.
 - AC-BOOK-13: `/book?topic=tabulation_demo` preselects the "tabulation demo" topic (target of the Services "Request a demo" CTA).
+- AC-BOOK-14: Each package's "Book Basic / Standard / Premium" link opens `/book` with the Tabulation Solutions topic chosen and Notes starting with "Package: " and the name. A package name in the URL that is not one of the three is ignored.
 
 ### 2.4 AI chat assistant
 
@@ -119,6 +141,14 @@ Priority: **M** = Must, **S** = Should.
 - AC-ADM-5: Staff can add, edit and delete AvailabilityRules (weekday, start time, end time); changes take effect on the next `/api/slots/` call.
 - AC-ADM-6: A seed command creates the default rules Mon-Fri 09:00-17:00 and is safe to run twice (no duplicates).
 - AC-ADM-7 (S): The admin is reachable only with a staff login; anonymous users are redirected to the login page.
+
+**US-ADM-3 (M)** As the owner, I want to add and edit projects without a developer, so that the site shows my work.
+
+- AC-ADM-8: Staff can add, edit, hide and delete projects. Required: title, kind of work, summary, picture, picture description. Optional: client, year, link. "Show on the website" is on by default, and it and "Order" can be changed straight from the list. A change shows on `/projects` on the next page load.
+- AC-ADM-9: The picture is a JPG, PNG or WebP of up to 15 MB and 60 megapixels. Anything else is refused with a plain message that names the accepted types. When another field has a mistake, the form says that the picture must be chosen again. The stored picture is a WebP of at most 1600 px on its longest side, upright, in standard colours (sRGB), and without the original's metadata (such as GPS or the colour profile).
+- AC-ADM-10: A hidden project never appears in `GET /api/projects/`. Deleting a project, or replacing its picture, also deletes the old picture file.
+- AC-ADM-11: Projects and their pictures are still there after `docker compose down` and `docker compose up --build`.
+- AC-ADM-12: The admin is titled "Arihu IT Solutions" instead of "Django administration".
 
 ### 2.6 Choice of AI provider for the chat
 
@@ -161,6 +191,6 @@ Priority: **M** = Must, **S** = Should.
 ## 4. Open questions (none blocking)
 
 1. Chat model: decided 2026-12-23, the owner chose `claude-opus-5-6` (Claude Opus 5.6, $4 / $20 per 1M input / output tokens) as the default. `claude-haiku-5-5` is much cheaper; switchable via `CHAT_MODEL`.
-2. Contact details: use the phone, email and Facebook from the tabulation pricing doc instead of TODO placeholders? Default: keep TODO placeholders.
+2. Contact details: use the phone, email and Facebook from the tabulation pricing doc instead of TODO placeholders? Default: keep the TODO values, which visitors do not see.
 3. Refusal fallback (retry on a fallback model) is on by default. Default: on.
 4. Spam throttle of 5/hour per IP can block several people behind one school or LGU NAT. Default: keep 5/hour.

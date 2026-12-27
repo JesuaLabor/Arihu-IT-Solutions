@@ -52,6 +52,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - run: docker compose up --build -d --wait
+      - name: Check that nginx serves what Django stores
+        run: |
+          docker compose exec -T backend python manage.py shell -c 'from django.core.files.base import ContentFile; from django.core.files.storage import default_storage as s; s.save("ci-media-check.txt", ContentFile(b"ok"))'
+          # Compare the body: a missing /media/ location would still answer 200 with index.html.
+          test "$(curl -fsS http://localhost:8080/media/ci-media-check.txt)" = ok
+          docker compose exec -T backend python manage.py shell -c 'from django.core.files.storage import default_storage as s; s.delete("ci-media-check.txt")'
       - uses: actions/setup-node@v4
         with:
           node-version: 26

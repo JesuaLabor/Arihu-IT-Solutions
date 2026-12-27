@@ -17,7 +17,7 @@ Both sides build against this contract: the backend serializers and views, and `
   | `bookings` | 5/hour |
   | `chat` | 30/hour |
 
-  `GET /api/slots/` has no throttle. A request counts toward the limit even if it then fails validation.
+  `GET /api/slots/` and `GET /api/projects/` have no throttle. A request counts toward the limit even if it then fails validation.
 - **Field handling:**
   - Unknown fields are ignored.
   - Read-only fields (`id`, `status`, `created_at`) are ignored if a client sends them.
@@ -247,7 +247,7 @@ OpenAI-compatible path: the system prompt is sent as the first `{"role": "system
 
 ## 8. Data model
 
-All three tables have a BigAutoField `id`, and settings use `USE_TZ = True` and `TIME_ZONE = "Asia/Manila"`. Optional strings use `blank=True, default=""` and are never `null`. Choice columns use `max_length=20`.
+All tables have a BigAutoField `id`, and settings use `USE_TZ = True` and `TIME_ZONE = "Asia/Manila"`. Optional strings use `blank=True, default=""` and are never `null`. Choice columns use `max_length=20`.
 
 **Inquiry** (`leads`)
 
@@ -299,6 +299,24 @@ Constraints and indexes:
 - `UniqueConstraint(fields=["start"], condition=Q(status="confirmed"), name="uniq_confirmed_booking_start")`. Cancelling a booking frees its slot. If staff try to re-confirm a cancelled booking whose slot has since been taken, the admin shows a validation error.
 - `Index(fields=["start"], name="booking_start_idx")`
 
+**Project** (`projects`)
+
+| Field | Type |
+|---|---|
+| `title` | CharField(120) |
+| `service` | CharField(20), service choices |
+| `summary` | TextField, at most 600 characters |
+| `image` | ImageField. Stored as WebP under a random name in `projects/` |
+| `image_alt` | CharField(200) |
+| `client` | CharField(150), optional |
+| `year` | PositiveSmallIntegerField, optional (null), 1990 to 2100 |
+| `link` | URLField, optional, `http` or `https` only |
+| `published` | BooleanField, default true |
+| `position` | PositiveSmallIntegerField, default 0 |
+| `created_at` | DateTimeField(auto_now_add) |
+
+`Meta.ordering = ["position", "-created_at", "-id"]`.
+
 Chats are not stored, and no chat table exists.
 
 ## 9. How each part is tested
@@ -315,3 +333,32 @@ Chats are not stored, and no chat table exists.
 - **Frontend:**
   - The `api.ts` SSE parser gets a Vitest test that feeds it frames split at arbitrary chunk boundaries.
   - The forms get RTL tests for inline field errors and for the 409 and 429 states.
+
+## 10. `GET /api/projects/`
+
+There are no query parameters, no paging and no throttle.
+
+- **200** An array in display order. It holds published projects only. `[]` is a valid response.
+
+```json
+[
+  {
+    "id": 12,
+    "title": "Sample project",
+    "service": "software",
+    "summary": "Two or three sentences.",
+    "image": "/media/projects/6f1c0a5e.webp",
+    "image_alt": "Score screen on a tablet",
+    "client": "",
+    "year": 2026,
+    "link": ""
+  }
+]
+```
+
+- `service` is a service key (section 3). The frontend shows its own label.
+- `image` is a path on the same origin, never an absolute URL, so it stays correct behind HTTPS.
+- `client` and `link` are `""` when empty. `year` is `null` when empty.
+- `published`, `position` and `created_at` are not in the response.
+
+Projects are only written in the Django admin; the API has no write endpoint. nginx serves `/media/` straight from the `media` volume and answers 404 for a missing file.

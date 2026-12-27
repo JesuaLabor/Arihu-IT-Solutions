@@ -116,7 +116,7 @@ Three devs build in parallel without seeing each other's work. Everything you ne
 
 **E2E throttle budget:**
 - All e2e traffic comes from one IP, and the throttle counts persist in Postgres. So each run makes at most 2 real inquiry POSTs, 1 real booking POST and a few real chat POSTs. Mock everything else with `page.route`.
-- Reset between local runs: `docker compose exec backend python manage.py shell -c "from django.core.cache import cache; cache.clear()"`, or `docker compose down -v`.
+- Reset between local runs: `docker compose exec backend python manage.py shell -c "from django.core.cache import cache; cache.clear()"`, never `docker compose down -v`: it also deletes the owner's projects and pictures.
 
 **Copy sources:**
 - Tabulation packages, what each includes, and the 5 add-ons go verbatim into **both** `frontend/src/content.ts` and `backend/chat/prompt.py`. Source: `/home/jesua/Documents/My Personal Project/Tabulation_Management_System/ARIHU Tabulation Solutions — Pricing Packages.docx`. Extract it with `unzip -p "<docx>" word/document.xml | sed -e 's/<\/w:p>/\n/g' -e 's/<[^>]*>//g'`. **Do not copy its contact block** (phone, email, Facebook). Contact details stay `TODO` (AC-PAGE-4).

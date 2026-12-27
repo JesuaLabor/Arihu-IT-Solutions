@@ -1,7 +1,8 @@
 // Everything here is mocked or POST-free: it never spends throttle budget.
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { openChat, routes, sendChat, sseBody } from './helpers.ts'
+import { expectNoViolations as clean, mockProjects, noSidewaysScroll, openChat, routes, sendChat, sseBody, visit } from './helpers.ts'
+
+test.beforeEach(({ page }) => mockProjects(page))
 
 const noPosts = (page: Page) => {
   const posts: string[] = []
@@ -24,7 +25,7 @@ test.describe('validation UX (no POST)', () => {
       await expect(form.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true')
 
       await form.getByLabel('Name').fill('Ana')
-      await form.getByLabel('Email').fill('ana@example.ph')
+      await form.getByLabel('Email').fill('ana@example.com')
       await form.getByLabel('Message').fill('Hello')
       await form.getByRole('button', { name: /^(Send message|Request quote)$/ }).click()
       await expect(form.getByText('You must agree to the privacy notice.')).toBeVisible()
@@ -56,7 +57,7 @@ test('booking 409 (mocked): says slot was taken, refetches slots, keeps typed de
   await page.locator('.slot-btn').first().click()
   const form = page.getByRole('form', { name: 'Booking details' })
   await form.getByLabel('Name').fill('Kept Name')
-  await form.getByLabel('Email').fill('kept@example.ph')
+  await form.getByLabel('Email').fill('kept@example.com')
   await form.getByLabel('Topic').selectOption('cloud')
   await form.getByRole('checkbox').check()
   await form.getByRole('button', { name: 'Confirm booking' }).click()
@@ -64,7 +65,7 @@ test('booking 409 (mocked): says slot was taken, refetches slots, keeps typed de
   await expect.poll(() => slotGets).toBeGreaterThanOrEqual(2)
   await page.locator('.slot-btn').first().click()
   await expect(page.getByRole('form', { name: 'Booking details' }).getByLabel('Name')).toHaveValue('Kept Name')
-  await expect(page.getByRole('form', { name: 'Booking details' }).getByLabel('Email')).toHaveValue('kept@example.ph')
+  await expect(page.getByRole('form', { name: 'Booking details' }).getByLabel('Email')).toHaveValue('kept@example.com')
 })
 
 test('inquiry 429 (mocked) shows try-again-later and keeps input', async ({ page }) => {
@@ -74,7 +75,7 @@ test('inquiry 429 (mocked) shows try-again-later and keeps input', async ({ page
   await page.goto('/contact')
   const form = page.getByRole('form', { name: 'Send a message' })
   await form.getByLabel('Name').fill('Ana')
-  await form.getByLabel('Email').fill('ana@example.ph')
+  await form.getByLabel('Email').fill('ana@example.com')
   await form.getByLabel('Message').fill('Hello')
   await form.getByRole('checkbox').check()
   await form.getByRole('button', { name: 'Send message' }).click()
@@ -131,11 +132,9 @@ test('/services "Request a demo" opens /book with the tabulation demo topic pres
 })
 
 test.describe('axe', () => {
-  const clean = async (page: Page) => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   for (const r of routes)
     test(`no violations on ${r}`, async ({ page }) => {
-      await page.goto(r)
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await visit(page, r)
       await clean(page)
     })
   test('contact quote tab', async ({ page }) => {
@@ -161,13 +160,13 @@ test.describe('axe', () => {
   })
 })
 
-test.describe('375px viewport', () => {
-  test.use({ viewport: { width: 375, height: 812 } })
-  for (const r of routes)
-    test(`no horizontal scroll and header CTA visible on ${r}`, async ({ page }) => {
-      await page.goto(r)
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-      await expect(page.getByRole('banner').getByRole('link', { name: 'Book a consultation' })).toBeVisible()
-    })
-})
+for (const width of [320, 375])
+  test.describe(`${width}px viewport`, () => {
+    test.use({ viewport: { width, height: 812 } })
+    for (const r of routes)
+      test(`no horizontal scroll and header CTA visible on ${r}`, async ({ page }) => {
+        await visit(page, r)
+        expect(await noSidewaysScroll(page)).toBe(true)
+        await expect(page.getByRole('banner').getByRole('link', { name: 'Book a consultation' })).toBeVisible()
+      })
+  })

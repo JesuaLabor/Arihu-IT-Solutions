@@ -93,16 +93,16 @@ export function ChatWidget() {
         ))}
       </div>
       {failure && (
-          <div className="msg msg-assistant chat-alert" role="alert">
-            {failure === 'throttled' ? (
-              chat.throttled
-            ) : (
-              <>
-                {failure === 'offline' ? chat.offline : chat.error} Please use the <Link to="/contact" onClick={() => setOpen(false)}>contact form</Link>.
-              </>
-            )}
-          </div>
-        )}
+        <div className="msg msg-assistant chat-alert" role="alert">
+          {failure === 'throttled' ? (
+            chat.throttled
+          ) : (
+            <>
+              {failure === 'offline' ? chat.offline : chat.error} Please use the <Link to="/contact" onClick={() => setOpen(false)}>contact form</Link>.
+            </>
+          )}
+        </div>
+      )}
       <form className="chat-form" onSubmit={send}>
         <label className="visually-hidden" htmlFor="chat-input">
           Your message
