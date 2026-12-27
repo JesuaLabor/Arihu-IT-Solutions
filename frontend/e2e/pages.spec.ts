@@ -259,7 +259,7 @@ const paint = (els: Locator, scheme = true) =>
     scheme,
   )
 
-for (const r of ['/', '/services', '/projects', '/projects/records-system', '/about', '/no-such-page'])
+for (const r of ['/', '/services', '/projects', '/projects/records-system', '/about', '/faq', '/no-such-page'])
   test(`${r} looks the same in light and dark`, async ({ page }) => {
     await page.route('**/api/slots/', (route) => route.fulfill({ json: [] })) // the next free time arrives late
     const colours = async (colorScheme: 'light' | 'dark') => {

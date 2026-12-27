@@ -28,7 +28,26 @@ export const nav = [
   { to: '/projects', label: 'Projects' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
+  { to: '/faq', label: 'FAQ' },
 ]
+
+export const servicesMenu = { ask: 'Looking for prices?', all: 'All services' }
+
+export const projectsMenu = [
+  { to: '/projects', label: 'All projects', icon: 'grid' },
+  { to: '/contact', label: 'Ask for a quote', icon: 'file' },
+  { to: '/#tabulation', label: 'Try the tabulation', icon: 'tabulation' },
+] as const
+
+export const searchText = {
+  open: 'Search',
+  label: 'Search this website',
+  placeholder: 'Search services, projects, answers',
+  close: 'Close search',
+  count: (n: number) => (n === 1 ? '1 result' : `${n} results`),
+  none: 'Nothing found.',
+  contact: 'Send us a message',
+}
 
 export const serviceOptions: { key: ServiceKey; label: string }[] = [
   { key: 'managed_it', label: 'Managed IT services' },
@@ -268,6 +287,55 @@ export const about = {
     { label: 'Founded', value: 'TODO: year' },
     { label: 'Based in', value: 'TODO: city' },
     { label: 'Team', value: 'TODO: team size and names' },
+  ],
+}
+
+// Every answer repeats what the other pages say: change both together.
+export const faq = {
+  title: 'Frequently asked questions',
+  items: [
+    {
+      id: 'services',
+      q: 'What does Arihu do?',
+      a: 'We look after computers, networks, cloud and security, build custom software, and tabulate pageants live. We work with schools, barangays, LGUs and growing businesses.', // TODO: confirm scope
+      link: { to: '/services', label: 'See all services' },
+    },
+    {
+      id: 'tabulation-price',
+      q: 'How much does pageant tabulation cost?',
+      a: `${tabulation.packages.map((p) => `${p.name} is ${p.price}`).join(', ')}. ${tabulation.priceNote}`,
+      link: { to: '/services#tabulation', label: 'Compare the packages' },
+    },
+    {
+      id: 'other-prices',
+      q: 'What do your other services cost?',
+      a: 'It depends on the work, so we quote it in writing. We confirm the scope before any work starts.',
+      link: { to: '/contact', label: 'Ask for a quote' },
+    },
+    {
+      id: 'reserve',
+      q: 'How do I reserve a date for my event?',
+      a: 'Send your event date, venue, and number of contestants, judges and rounds. We send a quotation, and a 50% down payment reserves your date. The balance is paid on event day, before results are released.',
+      link: { to: '/services#tabulation', label: 'Payment and booking' },
+    },
+    {
+      id: 'event-day',
+      q: 'Who runs the system on event day?',
+      a: 'An Arihu operator runs it with you. Judges score on phones or tablets, and printed backup score sheets are prepared for every event.',
+      link: { to: '/book?topic=tabulation_demo', label: 'Request a demo' },
+    },
+    {
+      id: 'consultation',
+      q: 'How do I book a consultation?',
+      a: 'Pick a free 30-minute time on the booking page. It shows times in your own time zone and sends you a confirmation by email.',
+      link: { to: '/book', label: 'Book a consultation' },
+    },
+    {
+      id: 'data',
+      q: 'What happens to my details?',
+      a: 'We use them to reply, prepare a quotation or hold your consultation slot. Arihu does not store chat messages. You may ask to see, correct or delete your data.',
+      link: { to: '/privacy', label: 'Read the privacy notice' },
+    },
   ],
 }
 

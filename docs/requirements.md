@@ -23,17 +23,17 @@ Priority: **M** = Must, **S** = Should.
 
 **US-PAGE-1 (M)** As a visitor, I want clear Home, Services, About, Contact, Book and Privacy pages, so that I can understand Arihu and act.
 
-- AC-PAGE-1: Routes `/`, `/services`, `/about`, `/contact`, `/book`, `/privacy` each render with a header, footer, and a unique `<title>` and `<meta name="description">`.
+- AC-PAGE-1: Routes `/`, `/services`, `/about`, `/faq`, `/contact`, `/book`, `/privacy` each render with a header, footer, and a unique `<title>` and `<meta name="description">`.
 - AC-PAGE-2: Home contains, in this order: the hero (the lit Arihu sign and links to each section), the judging demo (AC-DEMO), the five services, how a job runs, the tabulation packages and a call to action to book. It contains no testimonials, client logos or statistics. "Why Arihu" is on About.
 - AC-PAGE-3: Services lists managed IT, cloud and infrastructure, custom software, cybersecurity, and Tabulation Solutions. Tabulation shows Basic PHP 3k-6k, Standard PHP 8k-15k, Premium PHP 20k-40k+, the add-ons from the pricing doc, and a "Request a demo" CTA that leads to `/book` with topic "tabulation demo" preselected. The other four services are marked TODO in `src/content.ts`.
 - AC-PAGE-4: Unconfirmed facts and contact details (phone, email, address, Facebook) stay `TODO` values in `src/content.ts` until the owner confirms real ones. Visitors never see a `TODO` value or its label. In local development (`npm run dev`) they are shown and highlighted, so the owner can find them.
 - AC-PAGE-5: Contact has "message" and "quote" tabs (see 2.2). Book shows the slot picker grouped by day, then the details form (see 2.3).
 - AC-PAGE-6: Privacy states what is collected (inquiry, booking, chat messages in transit), why, that chats are not stored, and who receives the data. It also says how someone shown or named in a project can ask for a change.
 - AC-PAGE-7: Given an unknown URL, when visited, then the 404 page renders with a link home and the SPA does not blank.
-- AC-PAGE-8: Header nav and a lime "Book a consultation" button are on every page; the footer links Privacy.
+- AC-PAGE-8: The header stays in view on every page, with a lime "Book a consultation" button ("Book" on phones). It is a flat bar at the top of a page and a floating pill once the page scrolls; the page itself does not move. Services and Projects open cards on hover, tap or keyboard. Below 64rem the links and the search button are in a full-screen menu. Search covers pages, services, questions and published projects. The footer links Privacy.
 - AC-PAGE-9: Home shows the next free consultation time from `GET /api/slots/`, in the visitor's own time zone. When the request fails or there are no free slots, Home shows no time and no error, and booking is still one click away.
 - AC-PAGE-10: The hero sign is a still picture first. When the browser supports it, the sign then lights up once and the light follows the pointer or the scroll. The still picture stays when the visitor asks for reduced motion, saves data, or has no WebGL.
-- AC-PAGE-11: Contact, Book, Privacy and the chat window follow the visitor's light or dark device setting, with no switch. Home, Services, About, 404, the header and the footer look the same in both.
+- AC-PAGE-11: Contact, Book, Privacy and the chat window follow the visitor's light or dark device setting, with no switch. Home, Services, About, FAQ, 404, the header and the footer look the same in both.
 
 ### 2.1a Judging demo (Home)
 
@@ -45,7 +45,7 @@ Priority: **M** = Must, **S** = Should.
 
 **US-BRAND-1 (M)** As the company, I want the site to follow the brand guide, so that it is recognisable.
 
-- AC-BRAND-1: CSS variables define Cyber Lime #8CE600, Anthracite #262A30, Obsidian #14181D, Off-White #F8F9FA and White; no other brand colours are hard-coded.
+- AC-BRAND-1: CSS variables define Cyber Lime #8CE600, Anthracite #262A30, Obsidian #14181D, Off-White #F8F9FA and White; no other brand colours are hard-coded, except the header's own lime #9EE600 and charcoal #141716, chosen by the owner.
 - AC-BRAND-2: Headings and the brand name use Montserrat 700/500; body uses Inter 400/500. Both are self-hosted (@fontsource), with no requests to Google Fonts (check the network tab).
 - AC-BRAND-3: No lime text on a light background. Lime appears as fill, border or icon only, or as text on Obsidian/Anthracite (header lockup "IT Solutions").
 - AC-BRAND-4: No shadows or effects on the logo mark in the header, footer and favicon. The hero sign is a rendered picture of the "Frosted Acrylic Signage" application in the brand PDF (Figure 3) and uses the official emblem shapes. The header lockup is at least 150 px wide. `favicon.svg` is the cube emblem and is legible at 16 px.

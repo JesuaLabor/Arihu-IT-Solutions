@@ -3,7 +3,7 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025/api/v1'
 
-export const routes = ['/', '/services', '/projects', '/projects/records-system', '/about', '/contact', '/book', '/privacy', '/no-such-page']
+export const routes = ['/', '/services', '/projects', '/projects/records-system', '/about', '/faq', '/contact', '/book', '/privacy', '/no-such-page']
 
 const project = (id: number, title: string, over = {}) => ({
   id, slug: title.toLowerCase().replaceAll(' ', '-'), title, service: 'software', summary: 'What we did for them.\nAnd a second line.', image: `/media/projects/${id}.webp`,

@@ -6,6 +6,7 @@ import { Header } from './components/Header'
 import About from './pages/About'
 import Book from './pages/Book'
 import Contact from './pages/Contact'
+import Faq from './pages/Faq'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Privacy from './pages/Privacy'
@@ -43,6 +44,7 @@ export const AppRoutes = () => (
       <Route path="projects" element={<Projects />} />
       <Route path="projects/:slug" element={<Project />} />
       <Route path="about" element={<About />} />
+      <Route path="faq" element={<Faq />} />
       <Route path="contact" element={<Contact />} />
       <Route path="book" element={<Book />} />
       <Route path="privacy" element={<Privacy />} />

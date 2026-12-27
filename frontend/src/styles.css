@@ -18,14 +18,17 @@
 
   --margin: clamp(1rem, 2.2vw, 2rem);
   --chapter: clamp(4rem, 6.7vw, 7.5rem);
-  --header: 3.75rem;
+  --header: 3.5rem;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
-@media (min-width: 48rem) { :root { --header: 4.5rem; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Obsidian like header and footer: it shows before the app has loaded, and when a page is pulled past its end. */
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--header); background: var(--obsidian); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; background: var(--obsidian); }
+/* 4.5rem clears the floating bar. The header itself sits in that padding, so tabbing through it would scroll the page up:
+   while the focus is there, the targets of its links keep the distance instead. */
+:root:has(.site-header :focus) { scroll-padding-top: 0; }
+:root:has(.site-header :focus) main [id] { scroll-margin-top: 4.5rem; }
 body { margin: 0; font: 400 var(--text) / 1.6 var(--font-body); }
 h1, h2, h3 { margin: 0; font-family: var(--font-head); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
 h1 { font-size: var(--h1); }
@@ -91,36 +94,120 @@ a:active, button:active { opacity: 0.75; }
 .btn[disabled] { opacity: 0.6; cursor: progress; }
 .btn-sm { min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--small); }
 
-/* header */
+/* header: its own charcoal and lime, as the owner chose; the rest of the site keeps the brand values.
+   The outer element keeps its place in the page, so nothing moves when the bar inside turns into a floating pill. */
+.icon { flex: none; width: 1.25rem; height: 1.25rem; }
 .site-header {
-  position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; gap: 0.5rem;
-  height: var(--header); padding: 0 var(--margin);
+  --lime: #9ee600; --ground: #141716; --card: #1c201f; --line: rgb(255 255 255 / 0.1); --quiet: rgb(255 255 255 / 0.7);
+  position: sticky; top: 0; z-index: 40; height: var(--header);
+  background: var(--ground); border-bottom: 1px solid var(--line); font-size: var(--small);
 }
+.bar { display: flex; align-items: center; gap: 0.5rem; width: min(64rem, 100%); height: 100%; margin: 0 auto; padding: 0 1rem; border: 1px solid transparent; }
+.site-header.floating { background: none; border-color: transparent; pointer-events: none; }
+.floating .bar { width: min(58rem, 100% - 1.5rem); height: 3.125rem; padding: 0 0.5rem 0 1rem; border-color: var(--line); border-radius: 999px; background: color-mix(in srgb, var(--ground) 94%, transparent); backdrop-filter: blur(12px); transform: translateY(0.75rem); pointer-events: auto; }
 .logo-link { display: flex; margin-right: auto; text-decoration: none; }
 .logo { display: inline-flex; align-items: center; gap: 0.5em; font: 700 1.75rem / 1 var(--font-head); }
 .logo svg { width: 1.6em; flex: none; }
 .logo-name { display: block; letter-spacing: -0.02em; color: var(--white); }
 .logo-sub { display: block; margin-top: 0.25em; font-size: 0.54em; font-weight: 500; letter-spacing: 0.02em; color: var(--lime); }
-.site-header nav { display: flex; }
-.site-header nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; text-decoration: none; }
-.site-header nav a:hover, .site-header nav a[aria-current='page'] { text-decoration: underline 3px var(--lime); text-underline-offset: 0.5em; }
-.menu-btn { display: none; }
-@media (max-width: 47.99rem) {
-  .long { display: none; }
-  .site-header { flex-wrap: wrap; height: auto; min-height: var(--header); }
-  .site-header nav { order: 1; width: 100%; }
+/* The lockup may not be narrower than 150px. */
+.site-header .logo { gap: 0.625rem; min-height: 2.75rem; font-size: 1.4375rem; }
+.site-header .logo svg { width: 2.0625rem; }
+.site-header .logo-sub { margin-top: 0.25em; font-size: 0.71875rem; letter-spacing: 0.2em; margin-right: -0.2em; white-space: nowrap; text-transform: uppercase; }
+.site-header .btn { gap: 0.5rem; }
+.site-header .btn .icon, .site-header .btn-quiet .icon { width: 1.125rem; height: 1.125rem; }
+.icon-btn { display: inline-grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.icon-btn:hover { background: var(--line); }
+.site-header .btn-quiet { border: 1px solid var(--line); background: var(--card); color: var(--white); }
+.site-header .btn-quiet:hover { background: color-mix(in srgb, var(--card), var(--white) 12%); }
+.site-header nav > a, .drop > button { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: 999px; background: none; color: inherit; font: 500 var(--small) var(--font-body); white-space: nowrap; text-decoration: none; cursor: pointer; }
+.site-header nav > a[aria-current='page'], .drop > .here, .drop > a[aria-current='page'] { text-decoration: underline 2px var(--lime); text-underline-offset: 0.5em; }
+.drop > button .icon { width: 1rem; height: 1rem; }
+.drop [aria-expanded='true'] .icon { transform: rotate(180deg); }
+.drop ul { margin: 0; padding: 0; list-style: none; }
+.drop li a { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem; text-decoration: none; }
+.drop li a:hover { background: var(--line); }
+.drop-rows span:last-child { min-width: 0; }
+.drop-rows strong, .drop-rows small { display: block; overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+.drop-rows small { color: var(--quiet); font-size: 0.8125rem; }
+/* a disc inside a ring */
+.drop-icon { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--ground); box-shadow: 0 0 0 1px var(--line), 0 0 0 3px var(--card), 0 0 0 4px var(--line); }
+.drop-icon .icon { width: 1.125rem; height: 1.125rem; }
+@media (max-width: 47.99rem) { .long { display: none; } }
+@media (max-width: 22.99rem) { .bar { gap: 0.25rem; padding-right: 0.25rem; } .site-header .bar > .btn { padding: 0 0.75rem; } .bar > .btn .icon { display: none; } }
+@media (max-width: 63.99rem) {
+  .bar > .btn-quiet, .drop > button, .drop-foot, .drop-side { display: none; }
+  .menu-btn path { transform-origin: center; }
+  /* two lines that cross when the menu is open */
+  nav:popover-open ~ .menu-btn path:first-child { transform: translateY(4px) rotate(45deg); }
+  nav:popover-open ~ .menu-btn path:last-child { transform: translateY(-4px) rotate(-45deg); }
+  .drop > a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; font-size: var(--text); font-weight: 500; text-decoration: none; }
   @supports selector(:popover-open) {
-    .menu-btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border: 0; background: none; color: inherit; font: 500 var(--small) var(--font-body); }
-    .site-header nav { position: fixed; inset: var(--header) 0 auto; flex-direction: column; margin: 0; padding: 0.5rem var(--margin) 1.5rem; border: 0; background: var(--obsidian); color: inherit; }
-    .site-header nav:not(:popover-open) { display: none; }
-    .site-header nav a { display: flex; min-height: 3.25rem; padding: 0; font: 700 var(--title) var(--font-head); }
+    .site-header nav { position: fixed; inset: var(--header) 0 0; flex-direction: column; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0.75rem 0.5rem 0; border: 0; background: color-mix(in srgb, var(--ground) 96%, transparent); backdrop-filter: blur(12px); color: inherit; overflow-y: auto; overscroll-behavior: contain; reading-flow: flex-visual; }
+    .site-header nav:popover-open { display: flex; }
+    .site-header nav::backdrop { background: none; }
+    /* the single pages first: below ten rows nobody would find them */
+    .drop { order: 1; margin-top: 0.75rem; }
+    .site-header nav > a { flex: none; font-size: var(--text); }
+    .drop-rows a { min-height: 3.75rem; }
+    .nav-foot { position: sticky; bottom: 0; order: 2; display: grid; grid-template-columns: 2fr 3fr; gap: 0.5rem; margin: auto -0.5rem 0; padding: 0.625rem 1rem; border-top: 1px solid var(--line); background: var(--ground); }
+    .nav-foot .btn { padding: 0 0.75rem; }
+    :root:has(#site-nav:popover-open) { overflow: hidden; }
+  }
+  /* Without popovers the links stand in rows below the logo, and the lists stay on their pages. */
+  @supports not selector(:popover-open) {
+    .site-header { height: auto; }
+    .bar { flex-wrap: wrap; border-radius: 0; }
+    .site-header nav { order: 1; display: flex; flex-wrap: wrap; width: 100%; }
+    .menu-btn, .drop-panel { display: none; }
   }
 }
-@media (min-width: 48rem) {
-  .site-header nav { position: static; width: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
-  .site-header .btn { margin-left: 0.75rem; }
+@media (min-width: 64rem) {
+  .menu-btn, .drop > a { display: none; }
+  .logo-link { margin-right: 0; padding-right: 1rem; border-right: 1px solid var(--line); }
+  .bar > .icon-btn { width: 2.25rem; height: 2.25rem; }
+  .bar > .btn { min-height: 2.25rem; padding: 0 0.875rem; }
+  .site-header nav { position: relative; display: flex; align-self: stretch; align-items: center; width: auto; height: auto; margin: 0 auto 0 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+  .site-header nav > a, .drop > button { min-height: 2.25rem; }
+  .site-header nav > a:hover, .drop > button:hover, .drop > button[aria-expanded='true'] { background: var(--card); }
+  .drop { display: flex; align-items: center; align-self: stretch; }
+  /* Both cards hang from the start of the links. The padding keeps the mouse inside on its way down. */
+  .drop-panel { position: absolute; top: 100%; left: 0; padding-top: 0.25rem; opacity: 0; visibility: hidden; transform: translateY(-0.5rem) scale(0.98); transform-origin: top left; }
+  .drop [aria-expanded='true'] ~ .drop-panel { opacity: 1; visibility: visible; transform: none; }
+  .drop-box { max-height: calc(100dvh - 5.5rem); padding: 0.25rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--ground); box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.3); overflow-y: auto; }
+  .drop .drop-rows { padding: 0.5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); }
+  .drop-rows li a { width: 20rem; min-height: 4rem; }
+  .drop-rows strong, .drop-rows small { white-space: nowrap; }
+  .drop-foot { padding: 0.625rem 0.75rem; color: var(--quiet); }
+  .drop-foot a { color: var(--white); font-weight: 500; text-decoration: none; }
+  .drop-foot a:hover { text-decoration: underline; }
+  .drop-box:has(.drop-side) { display: flex; }
+  .drop .drop-side { width: 13rem; padding: 0.5rem; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .site-header { transition: background-color 250ms ease, border-color 250ms ease; }
+  .bar { transition: width 350ms var(--ease-out), height 350ms var(--ease-out), padding 350ms var(--ease-out), transform 350ms var(--ease-out), background-color 250ms ease, border-color 250ms ease; }
+  .icon-btn, .drop > button, .site-header nav > a, .drop li a { transition: background-color 180ms ease; }
+  .drop > button .icon, .menu-btn path { transition: transform 200ms var(--ease-out); }
+  @media (min-width: 64rem) { .drop-panel { transition: opacity 160ms ease, transform 200ms var(--ease-out), visibility 160ms; } }
+  @media (max-width: 63.99rem) { .site-header nav:popover-open { animation: menu-in 200ms var(--ease-out); } }
+}
+@keyframes menu-in { from { opacity: 0; transform: scale(0.98); } }
+
+/* search, over the page and in the header's colours */
+.search { pointer-events: auto; width: min(40rem, 100vw - 2 * var(--margin)); max-width: none; max-height: calc(100dvh - 2 * var(--margin)); margin: max(var(--margin), 10vh) auto auto; padding: 0; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--ground); color: var(--white); font-size: var(--text); overflow-y: auto; }
+.search::backdrop { background: rgb(0 0 0 / 0.6); }
+.search form { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 0.25rem; padding: 0.5rem; border-bottom: 1px solid var(--line); background: var(--ground); }
+.search input { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: 0; background: none; color: inherit; font: 400 var(--text) var(--font-body); }
+.search input::placeholder { color: inherit; opacity: 0.7; }
+.search input:focus-visible { outline-offset: -3px; }
+.search ul { margin: 0; padding: 0.5rem 0; list-style: none; }
+.search li a { display: block; min-height: 2.75rem; padding: 0.625rem 1.25rem; text-decoration: none; overflow-wrap: anywhere; }
+.search li a:hover { background: var(--line); }
+.search li a:focus-visible { outline-offset: -3px; }
+.search li strong { display: block; }
+.search li span { display: -webkit-box; overflow: hidden; font-size: var(--small); line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.search-none { padding: 1.25rem; }
 
 /* hero */
 .hero { overflow: clip; }
@@ -461,7 +548,7 @@ a:hover > .arrow { transform: translate(0.25rem, -0.25rem); }
 .footer-message:focus-visible { outline-offset: -8px; }
 .footer-message .arrow { flex: none; }
 .site-footer ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); margin: 0; padding: 0; list-style: none; }
-.site-footer nav a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
+.site-footer nav a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; text-decoration: none; }
 .site-footer nav a:hover { text-decoration: underline 3px var(--lime); text-underline-offset: 0.4em; }
 .site-footer .small { margin-top: 0.75rem; }
 .details { display: grid; gap: 0.75rem; margin: 0; }

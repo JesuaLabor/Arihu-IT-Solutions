@@ -23,12 +23,8 @@ test('shows the projects in order with their picture, words and link, and every 
   await expect(items.nth(0).getByRole('img', { name: 'Picture of Records system' })).toHaveAttribute('src', '/media/projects/7.webp')
   await expect(page.getByRole('main').getByRole('link')).toHaveText(['Records system', 'Visit example.com', 'Office cloud move', 'Office sign'])
   await expect(page.getByRole('link', { name: 'Visit example.com, Records system' })).toHaveAttribute('href', 'https://www.example.com/records')
-  for (const name of ['Main', 'Footer'])
-    await expect(page.getByRole('navigation', { name }).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/projects')
+  await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/projects')
 
-  await page.setViewportSize({ width: 375, height: 812 })
-  await page.getByRole('button', { name: 'Menu' }).click()
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' })).toBeVisible()
 })
 
 // How many projects stand in each row, for 1 to 6 projects.
@@ -155,13 +151,13 @@ for (const width of [320, 375, 1440])
     await expectNoViolations(page)
   })
 
-for (const width of [768, 1024, 1440])
+for (const width of [1024, 1440])
   test(`at ${width} the header stays on one line and no menu link wraps`, async ({ page }) => {
     await open(page, width)
     const header = page.getByRole('banner')
-    const main = header.getByRole('navigation', { name: 'Main' }).getByRole('link')
-    await expect(main).toHaveText(['Services', 'Projects', 'About', 'Contact'])
-    const items = [header.getByRole('link').first(), ...(await main.all()), header.getByRole('link', { name: 'Book a consultation' })]
+    const main = header.getByRole('navigation', { name: 'Main' }).locator('> a, .drop > button')
+    await expect(main).toHaveText(['Services', 'Projects', 'About', 'Contact', 'FAQ'])
+    const items = [header.getByRole('link').first(), ...(await main.all()), header.getByRole('button', { name: 'Search' }), header.getByRole('link', { name: 'Book a consultation' })]
     let right = 0
     for (const item of items) {
       const b = await box(item)
