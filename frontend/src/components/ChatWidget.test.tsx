@@ -91,4 +91,59 @@ describe('ChatWidget', () => {
     unmount()
     expect(signal?.aborted).toBe(true)
   })
+
+  it('sends a suggested question once, then hides the suggestions and keeps a typed draft', async () => {
+    const fetchMock = vi.fn(() => sse(['data: "We offer a lot."\n\nevent: done\ndata: {}\n\n']))
+    vi.stubGlobal('fetch', fetchMock)
+    setup()
+    const u = userEvent.setup()
+    await u.click(screen.getByRole('button', { name: 'Chat with us' }))
+    await u.type(screen.getByLabelText('Your message'), 'my draft')
+    await u.click(screen.getByRole('button', { name: 'Ask about services' }))
+    expect(await screen.findByText('We offer a lot.')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toEqual({ messages: [{ role: 'user', content: 'What services do you offer?' }] })
+    for (const name of ['Ask about services', 'Start a project', 'Request a quote']) expect(screen.queryByText(name)).toBeNull()
+    expect(screen.getByLabelText('Your message')).toHaveValue('my draft')
+    expect(screen.getByLabelText('Your message')).toHaveFocus()
+  })
+
+  it.each([
+    ['Start a project', '/book'],
+    ['Request a quote', '/contact?form=quote'],
+  ])('"%s" links to %s and closes the panel', async (name, href) => {
+    setup()
+    const u = userEvent.setup()
+    await u.click(screen.getByRole('button', { name: 'Chat with us' }))
+    const link = screen.getByRole('link', { name })
+    expect(link).toHaveAttribute('href', href)
+    await u.click(link)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('leaves no typing dots after closing mid-reply, and can send again', async () => {
+    const hanging = vi.fn(() => new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', hanging)
+    setup()
+    const u = await ask('first')
+    expect(document.querySelector('.chat-dots')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+    await u.click(screen.getByRole('button', { name: 'Close chat' }))
+    await u.click(screen.getByRole('button', { name: 'Chat with us' }))
+    expect(document.querySelector('.chat-dots')).toBeNull()
+    vi.stubGlobal('fetch', vi.fn(() => sse(['data: "Back."\n\nevent: done\ndata: {}\n\n'])))
+    await u.type(screen.getByLabelText('Your message'), 'second')
+    await u.click(screen.getByRole('button', { name: 'Send' }))
+    expect(await screen.findByText('Back.')).toBeInTheDocument()
+    expect(document.querySelector('.chat-dots')).toBeNull()
+  })
+
+  it('treats a reply with no text as an error, leaving no empty bubble', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => sse(['event: done\ndata: {}\n\n'])))
+    setup()
+    await ask('hi')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Something went wrong/)
+    expect(document.querySelector('.msg-assistant:empty')).toBeNull()
+  })
 })

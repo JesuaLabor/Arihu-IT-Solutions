@@ -201,10 +201,14 @@ export async function streamChat(
   }
   let finished = false
   let failed = false
+  let replied = false
   const parser = createSseParser(({ event, data }) => {
     if (event === 'done') finished = true
     else if (event === 'error') failed = true
-    else if (typeof data === 'string') onDelta(data)
+    else if (typeof data === 'string') {
+      if (data) replied = true
+      onDelta(data)
+    }
   })
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
@@ -219,5 +223,5 @@ export async function streamChat(
     if (e instanceof DOMException && e.name === 'AbortError') throw e
     throw new ChatError('error')
   }
-  if (failed || !finished) throw new ChatError('error')
+  if (failed || !finished || !replied) throw new ChatError('error')
 }

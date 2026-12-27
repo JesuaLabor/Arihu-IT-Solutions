@@ -1,4 +1,4 @@
-function Emblem() {
+export function Emblem() {
   return (
     <svg viewBox="222 85 356 410" aria-hidden="true" focusable="false">
       <polygon points="400.00,85.00 577.54,187.50 577.54,392.50 400.00,495.00 222.46,392.50 222.46,187.50" fill="var(--lime)" />

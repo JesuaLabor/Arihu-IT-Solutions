@@ -33,7 +33,7 @@ Priority: **M** = Must, **S** = Should.
 - AC-PAGE-8: The header stays in view on every page, with a lime "Book a consultation" button ("Book" on phones). It is a flat bar at the top of a page and a floating pill once the page scrolls; the page itself does not move. Services and Projects open cards on hover, tap or keyboard. Below 64rem the links and the search button are in a full-screen menu. Search covers pages, services, questions and published projects. The footer links Privacy.
 - AC-PAGE-9: Home shows the next free consultation time from `GET /api/slots/`, in the visitor's own time zone. When the request fails or there are no free slots, Home shows no time and no error, and booking is still one click away.
 - AC-PAGE-10: The hero sign is a still picture first. When the browser supports it, the sign then lights up once and the light follows the pointer or the scroll. The still picture stays when the visitor asks for reduced motion, saves data, or has no WebGL.
-- AC-PAGE-11: Contact, Book, Privacy and the chat window follow the visitor's light or dark device setting, with no switch. Home, Services, About, FAQ, 404, the header and the footer look the same in both.
+- AC-PAGE-11: Contact, Book and Privacy follow the visitor's light or dark device setting, with no switch. Home, Services, About, FAQ, 404, the header, the footer and the chat look the same in both; the chat is always dark.
 
 ### 2.1a Judging demo (Home)
 
@@ -123,7 +123,7 @@ Priority: **M** = Must, **S** = Should.
 
 **US-CHAT-1 (M)** As a visitor, I want to ask questions about Arihu in a chat widget, so that I get quick answers.
 
-- AC-CHAT-1: A chat widget is available on every page, opens and closes by keyboard (Enter/Space/Esc), moves focus into the panel when opened, and returns focus to the launcher when closed.
+- AC-CHAT-1: A chat widget is available on every page, opens and closes by keyboard (Enter/Space/Esc), moves focus into the panel when opened, and returns focus to the launcher when closed. The launcher is a round button with the Arihu emblem in a ringed circle, named "Chat with us"; on screens at least 30rem wide and 26rem high it stays visible under the open panel and closes it. On narrower or shorter screens the panel is a bottom sheet (about 24rem wide at the right when the screen is wide) and the launcher is hidden while it is open. On touch devices opening focuses the message area, not the field, so the keyboard stays down. The panel is named ArihuBot, greets as an AI assistant, and until the first message offers three quick replies: "Ask about services" sends "What services do you offer?", "Start a project" opens `/book`, and "Request a quote" opens `/contact?form=quote` with the Quote tab selected.
 - AC-CHAT-2: Given a user message, when sent, then the reply streams incrementally (SSE `data:` lines, then `event: done`) and is rendered progressively in an `aria-live` region.
 - AC-CHAT-3: The assistant answers only about Arihu (services, tabulation packages, process). Off-topic requests get a polite decline. When unsure, it says so.
 - AC-CHAT-4: The assistant directs users to `/contact` for quotes and `/book` for consultations. It never claims to have booked, quoted or scheduled anything.

@@ -322,14 +322,14 @@ test('header and footer look the same in both settings on a form page too', asyn
   expect(await colours('dark')).toEqual(light)
 })
 
-test('the form pages, the privacy notice and the chat are light on a light device', async ({ page }) => {
+test('on a light device the form pages and the privacy notice are light, and the chat stays dark', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   for (const r of ['/contact', '/book', '/privacy']) {
     await loaded(page, r)
     expect(await ground(page.getByRole('main').getByRole('heading', { level: 1 })), r).toBeGreaterThan(0.8)
   }
   await openChat(page)
-  expect(await ground(page.getByRole('log'))).toBeGreaterThan(0.8)
+  expect(await ground(page.getByRole('log'))).toBeLessThan(0.2)
 })
 
 test.describe('phone', () => {

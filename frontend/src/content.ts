@@ -359,7 +359,16 @@ export const footer = {
 export const consentText = 'I agree to the processing of my details as described in the'
 
 export const chat = {
-  greeting: 'Hi! Ask me about Arihu IT Solutions, our services or Tabulation Solutions packages.', // TODO
+  launcher: 'Chat with us',
+  name: 'ArihuBot',
+  greetings: ['Hi there! 👋\nI\'m ArihuBot, Arihu\'s AI assistant.', 'How can I help?'],
+  placeholder: 'Type message here',
+  // shown until the first message; booking and quoting are pages, because the assistant may do neither
+  replies: [
+    { label: 'Ask about services', send: 'What services do you offer?' },
+    { label: 'Start a project', to: '/book' },
+    { label: 'Request a quote', to: '/contact?form=quote' },
+  ] as const,
   offline: 'Chat is unavailable right now.',
   throttled: 'You have sent a lot of messages. Please try again later.',
   error: 'Something went wrong.',

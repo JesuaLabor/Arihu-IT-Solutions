@@ -74,7 +74,7 @@ export async function openChat(page: Page) {
 
 export async function sendChat(page: Page, text: string) {
   await page.getByLabel('Your message').fill(text)
-  await page.getByRole('button', { name: 'Send' }).click()
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
 }
 
 /** Zero axe violations, once no colour transition is halfway. */

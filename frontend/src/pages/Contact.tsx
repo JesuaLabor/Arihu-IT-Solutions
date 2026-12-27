@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { getProject, type ProjectDetail } from '../api'
 import { Details } from '../components/Details'
 import { InquiryForm } from '../components/InquiryForm'
@@ -17,6 +17,14 @@ export default function Contact() {
   const [params] = useSearchParams()
   const [slug] = useState(() => params.get('project'))
   const [tab, setTab] = useState<(typeof tabs)[number]['id']>(slug ? 'quote' : 'contact')
+  // ?form=quote comes from the chat: keyed by the visit, so asking again selects the tab again
+  // A later hash link (the skip link) is also a new key, but not a new request
+  const { key, hash } = useLocation()
+  const [seen, setSeen] = useState<string>()
+  if (params.get('form') === 'quote' && seen !== key && !(seen && hash)) {
+    setSeen(key)
+    setTab('quote')
+  }
   const [project, setProject] = useState<ProjectDetail>()
   useEffect(() => {
     if (!slug) return

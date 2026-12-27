@@ -20,6 +20,30 @@ it('keeps typed input when switching tabs', async () => {
   expect(within(screen.getByRole('tabpanel')).getByLabelText(/^Name/)).toHaveValue('Ana')
 })
 
+it('selects the Quote tab on every ?form=quote visit, but not on a later hash link', async () => {
+  render(
+    <MemoryRouter>
+      <Link to="/contact?form=quote">Ask for a quote</Link>
+      <Link to="/contact?form=quote#main">Skip</Link>
+      <Contact />
+    </MemoryRouter>,
+  )
+  const u = userEvent.setup()
+  const selected = (name: string) => expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+  const name = () => within(screen.getByRole('tabpanel')).getByLabelText(/^Name/)
+  selected('Message')
+  await u.type(name(), 'Ana')
+  await u.click(screen.getByRole('link', { name: 'Ask for a quote' }))
+  selected('Quote')
+  await u.click(screen.getByRole('tab', { name: 'Message' }))
+  await u.click(screen.getByRole('link', { name: 'Skip' }))
+  selected('Message')
+  await u.click(screen.getByRole('link', { name: 'Ask for a quote' }))
+  selected('Quote')
+  await u.click(screen.getByRole('tab', { name: 'Message' }))
+  expect(name()).toHaveValue('Ana')
+})
+
 const START = 'I saw "Records system" and would like something similar. '
 const records = { id: 1, slug: 'records', title: 'Records system', service: 'software' }
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

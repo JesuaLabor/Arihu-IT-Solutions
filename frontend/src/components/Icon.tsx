@@ -3,6 +3,7 @@ const paths = {
   calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
   search: 'm21 21-4.3-4.3M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
   close: 'M18 6 6 18M6 6l12 12',
+  send: 'M3 4l18 8-18 8 3-8z',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   file: 'M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6',
   // one for each service
