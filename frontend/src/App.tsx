@@ -18,8 +18,19 @@ function Layout() {
   const { pathname, hash, key } = useLocation()
   useEffect(() => {
     const target = document.getElementById(hash.slice(1))
-    if (target) target.scrollIntoView()
-    else window.scrollTo(0, 0)
+    if (!target) {
+      window.scrollTo(0, 0) // not returned: new browsers give a promise, and React would take it for a cleanup
+      return
+    }
+    target.scrollIntoView()
+    // Fonts that arrive later change the height of the text above, so land again, unless the visitor has moved on.
+    const moved = new AbortController()
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(event, () => moved.abort(), { signal: moved.signal, passive: true })
+    document.fonts?.ready.then(() => {
+      if (!moved.signal.aborted) target.scrollIntoView()
+      moved.abort()
+    })
+    return () => moved.abort()
   }, [pathname, hash, key])
   return (
     <>

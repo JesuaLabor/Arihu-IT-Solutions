@@ -56,6 +56,46 @@ for (const [label, viewport] of [
     })
   })
 
+test.describe('hash links while the fonts are slow', () => {
+  test.use({ viewport: { width: 375, height: 812 } })
+  const top = (page: Page) => page.locator('#tabulation').evaluate((e) => Math.round(e.getBoundingClientRect().top))
+  /** Opens the section with a much wider stand-in font, in a browser that does not correct the shift by itself. The returned function lets the real fonts through. */
+  async function open(page: Page) {
+    let release = () => {}
+    const held = new Promise<void>((done) => (release = done))
+    await page.route('**/*.woff2', async (r) => {
+      await held
+      await r.continue()
+    })
+    await page.route('**/*.css', async (r) => {
+      const response = await r.fetch()
+      await r.fulfill({ response, body: (await response.text()).replaceAll('system-ui', 'monospace') + 'html { overflow-anchor: none }' })
+    })
+    await visit(page, '/services#tabulation')
+    await expect.poll(() => top(page)).toBe(72)
+    return async () => {
+      release()
+      await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    }
+  }
+
+  test('the section is still in place once they arrive', async ({ page }) => {
+    const arrive = await open(page)
+    await arrive()
+    expect(await top(page)).toBe(72)
+  })
+
+  test('a visitor who has scrolled on is left alone', async ({ page }) => {
+    const arrive = await open(page)
+    await page.mouse.move(200, 400)
+    await page.mouse.wheel(0, 900)
+    await expect.poll(() => top(page)).toBeLessThan(-700)
+    await arrive()
+    expect(await top(page)).toBeLessThan(-500)
+  })
+})
+
 test.describe('judging demo', () => {
   const row = (page: Page, name: string) => page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
   const top = async (l: Locator) => (await l.boundingBox())!.y
