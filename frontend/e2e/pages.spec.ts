@@ -200,15 +200,21 @@ test('no route shows a TODO or its label', async ({ page }) => {
 })
 
 for (const from of ['/', '/services'])
-  test(`"Book Standard" on ${from} opens /book with the topic and package filled in`, async ({ page }) => {
+  test(`"Get a quote for Standard" on ${from} opens the quote form with the event fields and the package`, async ({ page }) => {
     await loaded(page, from)
-    await page.getByRole('link', { name: 'Book Standard' }).click()
-    await expect(page).toHaveURL(/\/book\?/)
-    await page.locator('.slot-btn').first().click()
-    const form = page.getByRole('form', { name: 'Booking details' })
-    await expect(form.getByLabel('Topic')).toHaveValue('tabulation')
-    await expect(form.getByLabel('Notes')).toHaveValue('Package: Standard')
+    await page.getByRole('link', { name: 'Get a quote for Standard' }).click()
+    await expect(page.getByRole('tab', { name: 'Quote' })).toHaveAttribute('aria-selected', 'true')
+    const form = page.getByRole('form', { name: 'Request a quote' })
+    await expect(form.getByLabel('Service')).toHaveValue('tabulation')
+    await expect(form.getByLabel('Package')).toHaveValue('standard')
+    await expect(form.getByLabel('Event date')).toBeVisible()
   })
+
+test('"Send your event details" on /services opens the event quote', async ({ page }) => {
+  await loaded(page, '/services')
+  await page.getByRole('link', { name: 'Send your event details' }).click()
+  await expect(page.getByRole('group', { name: 'Your event' })).toBeVisible()
+})
 
 test('with reduced motion nothing animates on any route', async ({ page }) => {
   for (const r of routes) {
@@ -379,6 +385,12 @@ test.describe('phone', () => {
       await loaded(page, r)
       expect(await small(page)).toEqual([])
     })
+
+  test('touch targets with the event quote open', async ({ page }) => {
+    await loaded(page, '/contact?form=quote&service=tabulation')
+    await expect(page.getByRole('group', { name: 'Your event' })).toBeVisible()
+    expect(await small(page)).toEqual([])
+  })
 
   test('touch targets with the menu, the booking form and the chat open', async ({ page }) => {
     await loaded(page, '/book')

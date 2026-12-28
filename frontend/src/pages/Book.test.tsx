@@ -29,6 +29,7 @@ it('preselects the topic, and on 409 shows a message, refetches slots and keeps 
   expect(screen.getByLabelText(/^Topic/)).toHaveValue('tabulation_demo')
   await u.type(screen.getByLabelText(/^Name/), 'Ana Cruz')
   await u.type(screen.getByLabelText(/^Email/), 'ana@example.com')
+  await u.selectOptions(screen.getByLabelText('How should we meet?'), 'video')
   await u.click(screen.getByRole('checkbox'))
   await u.click(screen.getByRole('button', { name: 'Confirm booking' }))
   expect(await screen.findByText(/just taken/)).toBeInTheDocument()
@@ -45,35 +46,46 @@ const renderBook = (url = '/book') =>
     </MemoryRouter>,
   )
 
-it.each([
-  ['Standard', 'Package: Standard'],
-  ['Platinum', ''],
-])('with package=%s in the link the notes start as "%s"', async (name, notes) => {
-  vi.stubGlobal('fetch', vi.fn(() => res(200, [{ start: SLOT }])))
-  renderBook(`/book?topic=tabulation&package=${name}`)
-  await userEvent.click(await screen.findByRole('button', { name: /AM|PM|:/ }))
-  expect(screen.getByLabelText(/^Notes/)).toHaveValue(notes)
-})
-
-async function fillAndSubmit() {
+async function fillAndSubmit(meeting: 'phone' | 'video' = 'video', phone = '') {
   const u = userEvent.setup()
   await u.click(await screen.findByRole('button', { name: /AM|PM|:/ }))
   await u.type(screen.getByLabelText(/^Name/), 'Ana Cruz')
   await u.type(screen.getByLabelText(/^Email/), 'ana@example.com')
+  await u.selectOptions(screen.getByLabelText('How should we meet?'), meeting)
+  if (phone) await u.type(screen.getByLabelText(/^Phone/), phone)
   await u.selectOptions(screen.getByLabelText(/^Topic/), 'cloud')
   await u.click(screen.getByRole('checkbox'))
   await u.click(screen.getByRole('button', { name: 'Confirm booking' }))
   return u
 }
 
-it('posts the exact start string and shows the confirmation', async () => {
-  const fetchMock = vi.fn((url: string) => (url === '/api/slots/' ? res(200, [{ start: SLOT }]) : res(201, { id: 1, start: SLOT })))
+it.each([
+  ['phone', '0917 000 0000', true, /We will call you/, /We sent a confirmation to your email\. To change the time or cancel, reply to it/],
+  ['video', '', false, /We will email you the link/, /We could not send you a confirmation email, so please note the time/],
+] as const)('posts the exact start string and says what happens next: %s', async (meeting, phone, emailed, next, email) => {
+  const fetchMock = vi.fn((url: string) => (url === '/api/slots/' ? res(200, [{ start: SLOT }]) : res(201, { id: 1, start: SLOT, emailed })))
   vi.stubGlobal('fetch', fetchMock)
   renderBook()
-  await fillAndSubmit()
-  expect(await screen.findByText(/You are booked/)).toBeInTheDocument()
+  await fillAndSubmit(meeting, phone)
+  const done = await screen.findByRole('status')
+  expect(done).toHaveTextContent(/You are booked/)
+  expect(done).toHaveTextContent(next)
+  expect(done).toHaveTextContent(email)
+  expect(done).toHaveFocus()
   const call = fetchMock.mock.calls.find((c) => c[0] === '/api/bookings/') as unknown as [string, RequestInit]
-  expect(JSON.parse(call[1].body as string)).toMatchObject({ start: SLOT, topic: 'cloud', website: '' })
+  expect(JSON.parse(call[1].body as string)).toMatchObject({ start: SLOT, meeting, phone, topic: 'cloud', website: '' })
+})
+
+it('asks for a phone number only when we should call', async () => {
+  const fetchMock = vi.fn((_url: string) => res(200, [{ start: SLOT }]))
+  vi.stubGlobal('fetch', fetchMock)
+  renderBook()
+  const u = await fillAndSubmit('phone')
+  expect(screen.getByText('Please enter a phone number, so we can call you.')).toBeInTheDocument()
+  expect(screen.getByLabelText('Phone')).toBeInvalid()
+  await u.selectOptions(screen.getByLabelText('How should we meet?'), 'video')
+  expect(screen.getByLabelText('Phone (optional)')).toBeInTheDocument()
+  expect(fetchMock.mock.calls.filter((c) => c[0] === '/api/bookings/')).toEqual([])
 })
 
 it('shows try-again-later on 429 and keeps the form', async () => {
@@ -97,7 +109,8 @@ it('announces field errors with a summary', async () => {
   const u = userEvent.setup()
   await u.click(await screen.findByRole('button', { name: /AM|PM|:/ }))
   await u.click(screen.getByRole('button', { name: 'Confirm booking' }))
-  expect(await screen.findByText(/Please fix 4 fields below/)).toBeInTheDocument()
+  expect(await screen.findByText(/Please fix 5 fields below/)).toBeInTheDocument()
+  expect(screen.getByText('Please choose a phone or video call.')).toBeInTheDocument()
 })
 
 it('shows loading, then an error with retry', async () => {

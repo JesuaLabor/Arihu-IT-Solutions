@@ -18,6 +18,12 @@ class Budget(models.TextChoices):
     NOT_SURE = "not_sure", "Not sure yet"
 
 
+class Package(models.TextChoices):
+    BASIC = "basic", "Basic"
+    STANDARD = "standard", "Standard"
+    PREMIUM = "premium", "Premium"
+
+
 class Inquiry(models.Model):
     class Kind(models.TextChoices):
         CONTACT = "contact", "Contact"
@@ -35,7 +41,14 @@ class Inquiry(models.Model):
     company = models.CharField(max_length=150, blank=True, default="")
     service = models.CharField(max_length=20, choices=Service, blank=True, default="")
     budget = models.CharField(max_length=20, choices=Budget, blank=True, default="")
-    message = models.TextField()
+    # The event of a tabulation quote. The counts are text, so "10 to 15" is a valid answer.
+    package = models.CharField(max_length=20, choices=Package, blank=True, default="")
+    event_date = models.DateField(blank=True, null=True)
+    venue = models.CharField(max_length=200, blank=True, default="")
+    contestants = models.CharField(max_length=30, blank=True, default="")
+    judges = models.CharField(max_length=30, blank=True, default="")
+    rounds = models.CharField(max_length=30, blank=True, default="")
+    message = models.TextField(blank=True, default="")
     consent = models.BooleanField()
     status = models.CharField(max_length=20, choices=Status, default=Status.NEW)
     project = models.ForeignKey(

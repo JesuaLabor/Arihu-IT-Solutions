@@ -39,7 +39,9 @@ Three devs build in parallel without seeing each other's work. Everything you ne
 | `POSTGRES_HOST` | empty → SQLite `backend/db.sqlite3` | `db` | Postgres is used when non-empty |
 | `POSTGRES_PORT` / `POSTGRES_DB` / `POSTGRES_USER` | `5432` / `arihu` / `arihu` | same | the postgres image reads the same names |
 | `POSTGRES_PASSWORD` | empty | from `.env` | `.env.example` must hold a non-empty placeholder (`change-me`), or postgres won't start |
-| `EMAIL_HOST` / `EMAIL_PORT` | empty → console backend / `1025` | `mailpit` / `1025` | SMTP backend when `EMAIL_HOST` is set |
+| `EMAIL_HOST` | empty → console backend | `mailpit` unless `.env` sets it | SMTP backend when set |
+| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | empty → no sign-in | from `.env` | |
+| `EMAIL_PORT` | `587` with a user, else `1025` | from `.env` | `465` uses SSL; with a user, any other port must switch to TLS first |
 | `DEFAULT_FROM_EMAIL` / `STAFF_EMAIL` | `no-reply@arihu.example` / `staff@arihu.example` | from `.env` | |
 | `TIME_ZONE` | `Asia/Manila` | same | `USE_TZ = True` |
 | `ANTHROPIC_API_KEY` | empty → chat 503 | empty in `.env.example` | backend only; the offline e2e relies on it being empty |

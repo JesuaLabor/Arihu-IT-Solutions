@@ -1,29 +1,27 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getSlots, postBooking, type TopicKey } from '../api'
+import { getSlots, postBooking, type MeetingKey, type TopicKey } from '../api'
 import { AreaField, Consent, ErrorSummary, Honeypot, SelectField, TextField } from '../components/Fields'
 import { Meta } from '../components/Meta'
 import { browserZone, SlotPicker } from '../components/SlotPicker'
 import { useSubmit } from '../components/useSubmit'
-import { tabulation, topicOptions } from '../content'
+import { meetingOptions, topicOptions } from '../content'
 import { validatePerson, validateText, type Errors } from '../validation'
 
 const fullTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' })
-const fieldNames = ['name', 'email', 'phone', 'company', 'topic', 'notes', 'consent']
+const fieldNames = ['name', 'email', 'meeting', 'phone', 'company', 'topic', 'notes', 'consent']
 
 export default function Book() {
   const [params] = useSearchParams()
   const topicParam = params.get('topic')
-  const packageParam = params.get('package')
   const [slots, setSlots] = useState<string[] | null>(null) // kept while refetching so the picker keeps its state
   const [loadError, setLoadError] = useState(false)
   const [slot, setSlot] = useState<string | null>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<{ start: string; emailed: boolean } | null>(null)
   const [notice, setNotice] = useState('')
   const [v, setV] = useState({
-    name: '', email: '', phone: '', company: '', consent: false, website: '',
+    name: '', email: '', meeting: '', phone: '', company: '', notes: '', consent: false, website: '',
     topic: topicOptions.some((t) => t.key === topicParam) ? (topicParam as string) : '',
-    notes: tabulation.packages.some((p) => p.name === packageParam) ? `Package: ${packageParam}` : '',
   })
   const { status, errors, setErrors, general, setGeneral, run } = useSubmit(fieldNames)
   const set = <K extends keyof typeof v>(k: K) => (x: (typeof v)[K]) => setV((p) => ({ ...p, [k]: x }))
@@ -58,6 +56,8 @@ export default function Book() {
     e.preventDefault()
     if (!slot || status === 'submitting') return
     const errs: Errors = validatePerson(v)
+    if (!v.meeting) errs.meeting = 'Please choose a phone or video call.'
+    if (v.meeting === 'phone' && !v.phone.trim()) errs.phone = 'Please enter a phone number, so we can call you.'
     if (!v.topic) errs.topic = 'Please choose a topic.'
     const n = validateText(v.notes, 'notes', false)
     if (n) errs.notes = n
@@ -68,7 +68,7 @@ export default function Book() {
     const r = await run(
       () =>
         postBooking({
-          start: slot, name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim(), company: v.company.trim(),
+          start: slot, name: v.name.trim(), email: v.email.trim(), meeting: v.meeting as MeetingKey, phone: v.phone.trim(), company: v.company.trim(),
           topic: v.topic as TopicKey, notes: v.notes.trim(), consent: v.consent, website: v.website,
         }),
       (err) => {
@@ -84,7 +84,7 @@ export default function Book() {
         return true
       },
     )
-    if (r) setDone(r.start)
+    if (r) setDone(r)
   }
 
   return (
@@ -94,8 +94,16 @@ export default function Book() {
       {done ? (
         <div className="alert alert-ok" role="status" tabIndex={-1} ref={doneBox}>
           <p>
-            <strong>You are booked.</strong> {fullTime.format(new Date(done))} ({browserZone()}). We sent a confirmation to your email.
+            <strong>You are booked.</strong> {fullTime.format(new Date(done.start))} ({browserZone()}).
           </p>
+          <p>{meetingOptions.find((m) => m.key === v.meeting)?.next}</p>
+          {done.emailed ? (
+            <p>We sent a confirmation to your email. To change the time or cancel, reply to it.</p>
+          ) : (
+            <p>
+              We could not send you a confirmation email, so please note the time. To change it or cancel, <Link to="/contact">send us a message</Link>.
+            </p>
+          )}
         </div>
       ) : (
         <section className="booking">
@@ -131,7 +139,8 @@ export default function Book() {
                 <ErrorSummary errors={errors} fields={fieldNames} general={general} />
                 <TextField label="Name" required value={v.name} onChange={set('name')} error={errors.name} autoComplete="name" />
                 <TextField label="Email" required type="email" value={v.email} onChange={set('email')} error={errors.email} autoComplete="email" />
-                <TextField label="Phone" type="tel" value={v.phone} onChange={set('phone')} error={errors.phone} autoComplete="tel" />
+                <SelectField label="How should we meet?" required value={v.meeting} onChange={set('meeting')} options={meetingOptions} placeholder="Choose phone or video" error={errors.meeting} />
+                <TextField label="Phone" required={v.meeting === 'phone'} type="tel" value={v.phone} onChange={set('phone')} error={errors.phone} autoComplete="tel" />
                 <TextField label="Company, school or organization" value={v.company} onChange={set('company')} error={errors.company} autoComplete="organization" />
                 <SelectField label="Topic" required value={v.topic} onChange={set('topic')} options={topicOptions} placeholder="Choose a topic" error={errors.topic} />
                 <AreaField label="Notes" value={v.notes} onChange={set('notes')} error={errors.notes} />

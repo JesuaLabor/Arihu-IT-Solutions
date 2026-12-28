@@ -30,11 +30,11 @@ function Field({ label, error, required, children }: Common & { children: Contro
 }
 
 export function TextField(
-  p: Common & { value: string; onChange: (v: string) => void; type?: string; autoComplete?: string },
+  p: Common & { value: string; onChange: (v: string) => void; type?: string; min?: string; autoComplete?: string },
 ) {
   return (
     <Field {...p}>
-      {(a) => <input {...a} type={p.type ?? 'text'} autoComplete={p.autoComplete} value={p.value} onChange={(e) => p.onChange(e.target.value)} />}
+      {(a) => <input {...a} type={p.type ?? 'text'} min={p.min} autoComplete={p.autoComplete} value={p.value} onChange={(e) => p.onChange(e.target.value)} />}
     </Field>
   )
 }

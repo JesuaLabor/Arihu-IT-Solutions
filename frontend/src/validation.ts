@@ -1,7 +1,9 @@
+import type { EventDetails } from './api'
+
 export type Errors = Record<string, string>
 
 // Caps mirror the backend serializers (docs/api.md sections 4 and 6).
-export const caps = { name: 100, email: 254, phone: 30, company: 150, message: 5000, notes: 2000 }
+export const caps = { name: 100, email: 254, phone: 30, company: 150, message: 5000, notes: 2000, venue: 200, contestants: 30, judges: 30, rounds: 30 }
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -32,4 +34,16 @@ export function validateText(text: string, field: 'message' | 'notes', required:
   const t = text.trim()
   if (required && !t) return 'Please enter a message.'
   if (t.length > caps[field]) return `Must be at most ${caps[field]} characters.`
+}
+
+/** Today in the Philippines, where the events are, as YYYY-MM-DD (the Swedish format). */
+export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Manila' }).format(new Date())
+
+export function validateEvent(v: EventDetails): Errors {
+  const e: Errors = {}
+  if (!v.event_date) e.event_date = 'Please choose the event date.'
+  else if (v.event_date < today()) e.event_date = 'Please choose a date that has not passed.'
+  for (const k of ['venue', 'contestants', 'judges', 'rounds'] as const)
+    if (v[k].trim().length > caps[k]) e[k] = `Must be at most ${caps[k]} characters.`
+  return e
 }

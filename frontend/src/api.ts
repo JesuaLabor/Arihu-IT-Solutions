@@ -1,8 +1,22 @@
 export type ServiceKey = 'managed_it' | 'cloud' | 'software' | 'cybersecurity' | 'tabulation' | 'other'
 export type BudgetKey = 'under_50k' | '50k_200k' | '200k_500k' | 'over_500k' | 'not_sure'
 export type TopicKey = ServiceKey | 'tabulation_demo'
+export type PackageKey = 'basic' | 'standard' | 'premium'
+export type MeetingKey = 'phone' | 'video'
 
-export interface InquiryPayload {
+/** The event of a tabulation quote. The counts are text, so "10 to 15" is a valid answer. */
+export interface EventDetails {
+  package: PackageKey | ''
+  /** YYYY-MM-DD */
+  event_date: string
+  venue: string
+  contestants: string
+  judges: string
+  rounds: string
+}
+
+/** Event details go with a tabulation quote only. */
+export interface InquiryPayload extends Partial<EventDetails> {
   kind: 'contact' | 'quote'
   name: string
   email: string
@@ -23,6 +37,7 @@ export interface BookingPayload {
   email: string
   phone: string
   company: string
+  meeting: MeetingKey
   topic: TopicKey
   notes: string
   consent: boolean
@@ -117,8 +132,9 @@ export const getProject = (slug: string, signal?: AbortSignal) =>
 
 export const postInquiry = (p: InquiryPayload) => postJson<{ id: number }>('/api/inquiries/', p)
 
+/** `emailed` is false when the booking is saved but its confirmation could not be sent. */
 export const postBooking = (p: BookingPayload) =>
-  postJson<{ id: number; start: string }>('/api/bookings/', p)
+  postJson<{ id: number; start: string; emailed: boolean }>('/api/bookings/', p)
 
 // ---- SSE ----
 

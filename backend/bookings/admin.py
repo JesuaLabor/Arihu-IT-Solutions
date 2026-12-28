@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.contrib import admin
 
-from .models import AvailabilityRule, Booking
+from .models import AvailabilityRule, Booking, ClosedDay
 
 
 @admin.register(AvailabilityRule)
@@ -11,9 +11,14 @@ class AvailabilityRuleAdmin(admin.ModelAdmin):
     list_display = ("weekday", "start_time", "end_time")
 
 
+@admin.register(ClosedDay)
+class ClosedDayAdmin(admin.ModelAdmin):
+    list_display = ("date", "reason")
+
+
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ("start_manila", "name", "email", "topic", "status")
+    list_display = ("start_manila", "name", "meeting", "phone", "status", "email", "topic")
     list_filter = ("status", "topic")
     search_fields = ("name", "email", "company")
 

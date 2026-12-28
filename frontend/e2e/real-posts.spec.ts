@@ -1,4 +1,5 @@
-// Real-POST specs against the running stack. Budget per run: 2 inquiries, 1 booking, 1 chat.
+// Real-POST specs against the running stack. Budget per run: 3 inquiries, 1 booking, 1 chat.
+// Only while Mailpit catches the email: with a real mailbox in .env these would send real messages.
 // Throttle counts persist in the DB cache, so clear them between local runs:
 //   docker compose exec backend python manage.py shell -c "from django.core.cache import cache; cache.clear()"
 import { expect, test } from '@playwright/test'
@@ -37,6 +38,26 @@ for (const [kind, tab, button, subject] of [
   })
 }
 
+test('event quote posts for real and staff get the event, with replies going to the visitor', async ({ page, request }) => {
+  const venue = `E2E gym ${Date.now()}`
+  await page.goto('/contact?form=quote&service=tabulation&package=standard')
+  const form = page.getByRole('form', { name: 'Request a quote' })
+  await form.getByLabel('Name').fill('E2E Organizer')
+  await form.getByLabel('Email').fill('organizer@example.com')
+  await form.getByLabel('Event date').fill('2099-02-14')
+  await form.getByLabel('Venue').fill(venue)
+  await form.getByLabel('Contestants').fill('10 to 15')
+  await form.getByRole('checkbox').check()
+  await form.getByRole('button', { name: 'Request quote' }).click()
+  await expect(page.getByText('Thank you.')).toBeVisible()
+  await expect
+    .poll(async () => (await (await request.get(`${MAILPIT}/message/latest`)).json()).Text)
+    .toContain(`Venue: ${venue}`)
+  const mail = await (await request.get(`${MAILPIT}/message/latest`)).json()
+  expect(mail.Text).toMatch(/Package: Standard\r?\nEvent date: Saturday, 14 February 2099/)
+  expect(mail.ReplyTo[0].Address).toBe('organizer@example.com')
+})
+
 test('booking posts for real, confirms in Asia/Manila, hides the slot and emails both parties', async ({ page, request }) => {
   await page.goto('/book')
   const first = page.locator('.slot-btn').first()
@@ -46,6 +67,8 @@ test('booking posts for real, confirms in Asia/Manila, hides the slot and emails
   const form = page.getByRole('form', { name: 'Booking details' })
   await form.getByLabel('Name').fill('E2E Booker')
   await form.getByLabel('Email').fill('booker@example.com')
+  await form.getByLabel('How should we meet?').selectOption('phone')
+  await form.getByLabel('Phone').fill('0917 000 0000')
   await form.getByLabel('Topic').selectOption('cloud')
   await form.getByRole('checkbox').check()
   const resp = page.waitForResponse((r) => r.url().endsWith('/api/bookings/') && r.request().method() === 'POST')
@@ -57,6 +80,7 @@ test('booking posts for real, confirms in Asia/Manila, hides the slot and emails
   const ok = page.getByRole('status').filter({ hasText: 'You are booked.' })
   await expect(ok).toContainText('Asia/Manila')
   await expect(ok).toContainText(label)
+  await expect(ok).toContainText('We sent a confirmation to your email.')
 
   await page.reload()
   const slots = (await (await request.get('/api/slots/')).json()) as { start: string }[]
@@ -69,7 +93,11 @@ test('booking posts for real, confirms in Asia/Manila, hides the slot and emails
       return m.messages.some((x) => x.To.some((t) => t.Address === 'booker@example.com'))
     })
     .toBe(true)
-  const m = (await (await request.get(`${MAILPIT}/messages`)).json()) as { messages: { Subject: string; To: { Address: string }[] }[] }
+  const m = (await (await request.get(`${MAILPIT}/messages`)).json()) as { messages: { ID: string; Subject: string; To: { Address: string }[] }[] }
+  const confirmation = await (await request.get(`${MAILPIT}/message/${m.messages.find((x) => x.To[0]!.Address === 'booker@example.com')!.ID}`)).json()
+  expect(confirmation.Text).toContain('We will call you on the phone number you gave us.')
+  expect(confirmation.Text).not.toContain('0917')
+  expect(confirmation.ReplyTo[0].Address).toBe('staff@arihu.example')
   const staff = m.messages.find((x) => x.To.every((t) => t.Address !== 'booker@example.com') && /book|consult/i.test(x.Subject))
   expect(staff, 'staff booking alert').toBeTruthy()
 })

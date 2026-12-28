@@ -499,6 +499,11 @@ a:hover > .arrow { transform: translate(0.25rem, -0.25rem); }
 /* Errors are marked by weight and a solid label: the brand has no red. */
 .field [aria-invalid='true'] { border-width: 3px; border-color: var(--strong); }
 .field-error { justify-self: start; padding: 0.25rem 0.625rem; background: var(--strong); color: var(--strong-ink); font-size: var(--small); font-weight: 500; line-height: 1.4; }
+/* the event of a tabulation quote. min-width: a fieldset is otherwise as wide as its content */
+.event { display: grid; gap: 1.25rem; min-width: 0; margin: 0; padding: 1.25rem; border: 0; background: var(--fill); color: var(--fill-ink); container-type: inline-size; }
+.event legend { float: left; margin: 0; padding: 0; font: 700 var(--text) / 1.25 var(--font-head); }
+.counts { display: grid; gap: 1.25rem 0.75rem; align-items: end; }
+@container (min-width: 21.5rem) { .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .check { display: flex; gap: 0.75rem; }
 .check input { flex: none; width: 1.75rem; min-height: 1.75rem; height: 1.75rem; margin: 0.5rem 0; accent-color: var(--ring); }
 .check label { padding: 0.5rem 0; font-weight: 400; }
@@ -506,6 +511,7 @@ a:hover > .arrow { transform: translate(0.25rem, -0.25rem); }
 .alert:focus-visible { outline-offset: -6px; } /* its ring belongs to its own ground */
 .alert-error { --ring: var(--strong-ink); --btn-over: var(--strong-ink); --btn-over-ink: var(--strong); background: var(--strong); color: var(--strong-ink); }
 .alert .btn { margin-top: 1rem; }
+.alert p + p { margin-top: 0.5rem; }
 
 /* choices: tabs, days and times are pills, like the candidates on the score sheet */
 .tabs, .slot-list, .day-chips { display: flex; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }

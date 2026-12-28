@@ -80,6 +80,10 @@ Some budget keys start with a digit, so the Python member names must differ from
 
 The "Request a demo" call to action opens `/book?topic=tabulation_demo`.
 
+**Package keys** (tabulation quote only; `Inquiry.package`): `basic`, `standard`, `premium`.
+
+**Meeting keys** (`Booking.meeting`): `phone` (Phone call), `video` (Video call).
+
 ## 4. `POST /api/inquiries/`
 
 Throttle scope: `inquiries`.
@@ -93,10 +97,18 @@ Throttle scope: `inquiries`.
 | `company` | string | no | At most 150 characters (a company, school, barangay or LGU) |
 | `service` | string | no | A service key, or `""` |
 | `budget` | string | no | A budget key, or `""`. Allowed only when `kind` is `"quote"`. A non-empty budget with `"contact"` gets 400 `{"budget": ["Budget is only allowed for quote requests."]}` |
-| `message` | string | yes | 1 to 5000 characters |
+| `package` | string | no | A package key, or `""`. Event details, see below |
+| `event_date` | string | see below | `YYYY-MM-DD`, today or later in Asia/Manila. Not `""`: leave it out |
+| `venue` | string | no | At most 200 characters |
+| `contestants`, `judges`, `rounds` | string | no | At most 30 characters each. Free text, so `"10 to 15"` is valid |
+| `message` | string | see below | 1 to 5000 characters |
 | `project` | string | no | Slug of a published project, or `""`. An unknown, hidden or malformed slug is ignored, never an error, so a stale link cannot block a message |
 | `consent` | boolean | yes | Must be `true`. Otherwise 400 `{"consent": ["You must agree to the privacy notice."]}` |
 | `website` | string | no | Honeypot. The frontend always sends `""` |
+
+Event details (`package` to `rounds`) belong to a tabulation quote: `kind` is `"quote"` and `service` is `"tabulation"`.
+- For a tabulation quote, `event_date` is required (400 `{"event_date": ["Please choose the event date."]}`) and `message` is optional.
+- For anything else, `message` is required, and each non-empty event detail gets 400 `["Event details are only allowed for tabulation quotes."]`.
 
 Processing order:
 1. Throttle.
@@ -115,7 +127,8 @@ Responses:
 Example request:
 ```json
 {"kind": "quote", "name": "Ana Cruz", "email": "ana@example.ph", "phone": "", "company": "Brgy. San Isidro",
- "service": "tabulation", "budget": "under_50k", "message": "Pageant on 14 Feb, 10 judges.", "consent": true, "website": ""}
+ "service": "tabulation", "package": "standard", "event_date": "2027-02-14", "venue": "Municipal gym",
+ "contestants": "10 to 15", "judges": "5", "rounds": "3", "message": "", "consent": true, "website": ""}
 ```
 
 ## 5. `GET /api/slots/`
@@ -125,14 +138,15 @@ There are no query parameters and no throttle.
 - **200** `[{"start": "2026-12-28T01:00:00Z"}, {"start": "2026-12-28T01:30:00Z"}]`. The list is sorted ascending and has no duplicates. `[]` is a valid response.
 
 How slots are built:
-- **Constants:** `SLOT_MINUTES = 30` and `WINDOW_DAYS = 14`.
+- **Constants:** `SLOT_MINUTES = 30`, `WINDOW_DAYS = 14` and `NOTICE_HOURS = 24`.
+- **Closed days:** a date with a `ClosedDay` row, in Asia/Manila, has no candidate slots.
 - **Rule times:** `AvailabilityRule` times are wall-clock times in `TIME_ZONE` (Asia/Manila, UTC+8, no DST).
 - **Weekday numbering:** `weekday` follows Python's `date.weekday()`, where 0 is Monday and 6 is Sunday. This is not Django's `__week_day` lookup, which numbers Sunday as 1.
 - **Candidate slots:** for each local date in the window, and each rule whose weekday matches that date:
   1. Start a slot at `start_time`.
   2. Add a slot every 30 minutes, as long as `slot + 30 min <= end_time`.
   3. Convert each slot to UTC.
-  4. Keep it only if `now < start < now + 14 days`.
+  4. Keep it only if `now + 24 hours <= start < now + 14 days`.
   5. If rules overlap, remove duplicate slots.
 - **Available slots** are the candidate slots minus the `start` of every Booking with `status = "confirmed"`.
 - **Example:** a Mon–Fri 09:00–17:00 rule gives 16 slots per weekday. They run from 09:00 Manila (`01:00:00Z`) to 16:30 Manila (`08:30:00Z`).
@@ -147,7 +161,8 @@ Throttle scope: `bookings`.
 | `start` | string | yes | Must exactly match a `start` string from `/api/slots/` (format in section 1) |
 | `name` | string | yes | 1 to 100 characters |
 | `email` | string | yes | A valid email address, at most 254 characters |
-| `phone` | string | no | At most 30 characters |
+| `meeting` | string | yes | A meeting key |
+| `phone` | string | for `"phone"` | At most 30 characters. Empty with `meeting` `"phone"` gets 400 `{"phone": ["Please enter a phone number, so we can call you."]}` |
 | `company` | string | no | At most 150 characters |
 | `topic` | string | yes | A booking topic key |
 | `notes` | string | no | At most 2000 characters |
@@ -159,21 +174,23 @@ Processing order:
 2. Honeypot check.
 3. Field validation.
 4. Check `start`:
-   - If it is not a candidate slot, return **400** `{"start": ["This time is not available. Please pick another slot."]}`. That covers a malformed value, a time off the 30-minute grid, a time outside rule hours, a past time, and a time beyond the window.
+   - If it is not a candidate slot, return **400** `{"start": ["This time is not available. Please pick another slot."]}`. That covers a malformed value, a time off the 30-minute grid, a time outside rule hours, a closed day, a time less than 24 hours away, and a time beyond the window.
    - If it is a candidate slot but a confirmed booking already exists, return **409** `{"detail": "This slot was just booked. Please pick another time."}`.
 5. Insert inside `transaction.atomic()`. An `IntegrityError` on `uniq_confirmed_booking_start` returns the same **409**.
-6. Register the emails with `transaction.on_commit`.
+6. Send the emails, after the commit. Not in `on_commit`: the response has to say if the confirmation went out.
 7. Return 201.
 
 Responses:
-- **201** `{"id": 42, "start": "2026-12-28T01:00:00Z"}`.
-- **201** `{"id": 0, "start": "<start as sent>"}` if the honeypot is filled. This check runs before validation and nothing is saved.
+- **201** `{"id": 42, "start": "2026-12-28T01:00:00Z", "emailed": true}`. `emailed` is `false` when the booking is saved but the mail server did not take the visitor's confirmation. The page then asks the visitor to note the time.
+- **201** `{"id": 0, "start": "<start as sent>", "emailed": true}` if the honeypot is filled. This check runs before validation and nothing is saved.
 - **400**, **409**, **429**.
 
 Frontend handling of a 409: say the slot was just taken, fetch `/api/slots/` again, and keep the details the visitor typed.
 
 Emails (inquiries too):
 - A booking sends a confirmation to the visitor and an alert to `STAFF_EMAIL`. The time is shown in Asia/Manila, and the zone is named.
+- The confirmation says how the meeting will happen and that a reply changes or cancels it. Its reply address is `STAFF_EMAIL`. It holds no text typed by the visitor, so nobody can use it to send their own words to someone else.
+- Staff alerts have the visitor's address as the reply address.
 - If sending fails, log it without PII. The response stays 201. The record is already saved, and a 500 here would only make the visitor retry and get a 409.
 
 ## 7. `POST /api/chat/`
@@ -263,7 +280,11 @@ All tables have a BigAutoField `id`, and settings use `USE_TZ = True` and `TIME_
 | `company` | CharField(150), optional |
 | `service` | CharField(20), service choices, optional |
 | `budget` | CharField(20), budget choices, optional |
-| `message` | TextField. The 5000-character cap is in the serializer |
+| `package` | CharField(20), package choices, optional |
+| `event_date` | DateField, optional (null) |
+| `venue` | CharField(200), optional |
+| `contestants`, `judges`, `rounds` | CharField(30), optional |
+| `message` | TextField, optional. The 5000-character cap and when it is required are in the serializer |
 | `consent` | BooleanField |
 | `status` | CharField(20), `new`/`in_progress`/`closed`, default `new` |
 | `project` | ForeignKey to `projects.Project`, null, `SET_NULL` |
@@ -284,6 +305,15 @@ Constraints. Django 5.2 uses `condition=`, not `check=`.
 - `CheckConstraint(condition=Q(weekday__lte=6), name="availabilityrule_weekday_range")`
 - `UniqueConstraint(fields=["weekday", "start_time", "end_time"], name="availabilityrule_unique")`. This lets the seed command run twice safely.
 
+**ClosedDay** (`bookings`)
+
+| Field | Type |
+|---|---|
+| `date` | DateField, unique. A day in Asia/Manila |
+| `reason` | CharField(100), optional, for staff only |
+
+Migration `0003_ph_holidays` adds the official non-working days up to 31 December 2027, once.
+
 **Booking** (`bookings`)
 
 | Field | Type |
@@ -293,6 +323,7 @@ Constraints. Django 5.2 uses `condition=`, not `check=`.
 | `email` | Same as Inquiry |
 | `phone` | Same as Inquiry |
 | `company` | Same as Inquiry |
+| `meeting` | CharField(20), meeting choices. Empty only on bookings made before the choice existed |
 | `topic` | CharField(20), topic choices |
 | `notes` | TextField, optional. The 2000-character cap is in the serializer |
 | `consent` | BooleanField. It is stored for the consent audit trail (NFR-PRIV-1) |
@@ -327,11 +358,11 @@ Chats are not stored, and no chat table exists.
 
 ## 9. How each part is tested
 
-- **`slots.py`:** pass a fixed `now` and assert on the grid, the window edges, past slots, overlapping rules, confirmed and cancelled bookings, and the 16-per-weekday example.
+- **`slots.py`:** pass a fixed `now` and assert on the grid, the window edges, the 24-hour notice, closed days, overlapping rules, confirmed and cancelled bookings, and the 16-per-weekday example.
 - **Inquiries and bookings:** use the DRF `APIClient`.
   - Check every 400 rule, the honeypot, the 415 for a form-encoded body, and that 429 comes on the 6th request. Clear the cache in a fixture.
   - Check that a booked slot gets 409. Cover the race path by patching the pre-check so the insert raises `IntegrityError`.
-  - Check emails through `mail.outbox`, using `django_capture_on_commit_callbacks`.
+  - Check emails through `mail.outbox`. Inquiries need `django_capture_on_commit_callbacks`; bookings do not.
 - **Chat:**
   - 400 cases are checked without a key, and the 503 is checked with the key unset.
   - Check that leading assistant messages are dropped before the model call.

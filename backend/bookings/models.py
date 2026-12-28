@@ -47,7 +47,31 @@ class AvailabilityRule(models.Model):
         return f"{self.get_weekday_display()} {self.start_time:%H:%M}-{self.end_time:%H:%M}"
 
 
+class ClosedDay(models.Model):
+    date = models.DateField(
+        unique=True,
+        help_text="No consultation can be booked on this day. "
+        "Consultations already booked on it stay booked.",
+    )
+    reason = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="For you only; visitors do not see it. Example: Christmas Day.",
+    )
+
+    class Meta:
+        ordering = ["date"]
+
+    def __str__(self) -> str:
+        return f"{self.date:%Y-%m-%d} {self.reason}".strip()
+
+
 class Booking(models.Model):
+    class Meeting(models.TextChoices):
+        PHONE = "phone", "Phone call"
+        VIDEO = "video", "Video call"
+
     class Status(models.TextChoices):
         CONFIRMED = "confirmed", "Confirmed"
         CANCELLED = "cancelled", "Cancelled"
@@ -57,6 +81,8 @@ class Booking(models.Model):
     email = models.EmailField(max_length=254)
     phone = models.CharField(max_length=30, blank=True, default="")
     company = models.CharField(max_length=150, blank=True, default="")
+    # Blank only on bookings made before the choice existed.
+    meeting = models.CharField(max_length=20, choices=Meeting, blank=True, default="")
     topic = models.CharField(max_length=20, choices=Topic)
     notes = models.TextField(blank=True, default="")
     consent = models.BooleanField()

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { getProject, type ProjectDetail } from '../api'
 import { Details } from '../components/Details'
-import { InquiryForm } from '../components/InquiryForm'
+import { InquiryForm, type Start } from '../components/InquiryForm'
 import { Meta } from '../components/Meta'
-import { contactAside, filled, site } from '../content'
+import { contactAside, filled, serviceOptions, site, tabulation } from '../content'
 
 const tabs = [
   { id: 'contact', label: 'Message' },
@@ -17,7 +17,12 @@ export default function Contact() {
   const [params] = useSearchParams()
   const [slug] = useState(() => params.get('project'))
   const [tab, setTab] = useState<(typeof tabs)[number]['id']>(slug ? 'quote' : 'contact')
-  // ?form=quote comes from the chat: keyed by the visit, so asking again selects the tab again
+  // ?service= and ?package= come from the price list: a starting point for the quote form, read once as well
+  const [start] = useState<Start>(() => ({
+    service: serviceOptions.find((s) => s.key === params.get('service'))?.key ?? '',
+    package: tabulation.packages.find((p) => p.key === params.get('package'))?.key ?? '',
+  }))
+  // ?form=quote comes from the chat and the price list: keyed by the visit, so asking again selects the tab again
   // A later hash link (the skip link) is also a new key, but not a new request
   const { key, hash } = useLocation()
   const [seen, setSeen] = useState<string>()
@@ -72,7 +77,7 @@ export default function Contact() {
           </div>
           {tabs.map((t) => (
             <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id}>
-              <InquiryForm kind={t.id} project={t.id === 'quote' && project?.slug === slug ? project : undefined} />
+              <InquiryForm kind={t.id} project={t.id === 'quote' && project?.slug === slug ? project : undefined} start={t.id === 'quote' ? start : undefined} />
             </div>
           ))}
         </section>

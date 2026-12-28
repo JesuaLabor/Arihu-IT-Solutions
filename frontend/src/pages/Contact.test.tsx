@@ -44,6 +44,24 @@ it('selects the Quote tab on every ?form=quote visit, but not on a later hash li
   expect(name()).toHaveValue('Ana')
 })
 
+it.each([
+  ['service=tabulation&package=standard', 'tabulation', 'standard'],
+  ['service=tabulation', 'tabulation', ''],
+  ['service=tabulation&package=platinum', 'tabulation', ''],
+  ['service=nonsense&package=standard', '', null],
+])('starts the quote form from the price list: %s', (query, service, chosen) => {
+  render(
+    <MemoryRouter initialEntries={[`/contact?form=quote&${query}`]}>
+      <Contact />
+    </MemoryRouter>,
+  )
+  const form = within(screen.getByRole('tabpanel'))
+  expect(screen.getByRole('tab', { name: 'Quote' })).toHaveAttribute('aria-selected', 'true')
+  expect(form.getByLabelText(/^Service/)).toHaveValue(service)
+  if (chosen === null) expect(form.queryByLabelText(/^Package/)).toBeNull()
+  else expect(form.getByLabelText(/^Package/)).toHaveValue(chosen)
+})
+
 const START = 'I saw "Records system" and would like something similar. '
 const records = { id: 1, slug: 'records', title: 'Records system', service: 'software' }
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

@@ -8,7 +8,7 @@ Arihu IT Solutions is a Philippine IT company (prices in PHP; serves schools, ba
 
 ### Out of scope
 
-Client portal and logins; dark/light toggle; a general CMS or blog (only projects are managed in the admin, see 2.1b and 2.5); .ics calendar invites; holiday blackout dates; storing chat transcripts; PWA/offline; prerendering/SSR for SEO (project pages only add link-preview tags, see AC-PROJ-8); production deployment.
+Client portal and logins; dark/light toggle; a general CMS or blog (only projects are managed in the admin, see 2.1b and 2.5); .ics calendar invites; changing or cancelling a booking online (the visitor replies to the email); storing chat transcripts; PWA/offline; prerendering/SSR for SEO (project pages only add link-preview tags, see AC-PROJ-8); production deployment.
 
 ### User roles
 
@@ -25,10 +25,10 @@ Priority: **M** = Must, **S** = Should.
 
 - AC-PAGE-1: Routes `/`, `/services`, `/about`, `/faq`, `/contact`, `/book`, `/privacy` each render with a header, footer, and a unique `<title>` and `<meta name="description">`.
 - AC-PAGE-2: Home contains, in this order: the hero (the lit Arihu sign and links to each section), the judging demo (AC-DEMO), the five services, how a job runs, the tabulation packages and a call to action to book. It contains no testimonials, client logos or statistics. "Why Arihu" is on About.
-- AC-PAGE-3: Services lists managed IT, cloud and infrastructure, custom software, cybersecurity, and Tabulation Solutions. Tabulation shows Basic PHP 3k-6k, Standard PHP 8k-15k, Premium PHP 20k-40k+, the add-ons from the pricing doc, and a "Request a demo" CTA that leads to `/book` with topic "tabulation demo" preselected. The other four services are marked TODO in `src/content.ts`.
+- AC-PAGE-3: Services lists managed IT, cloud and infrastructure, custom software, cybersecurity, and Tabulation Solutions. Tabulation shows Basic PHP 3k-6k, Standard PHP 8k-15k, Premium PHP 20k-40k+, the add-ons from the pricing doc, and a "Request a demo" CTA that leads to `/book` with topic "tabulation demo" preselected. "Send your event details" opens the event quote (AC-INQ-14). The other four services are marked TODO in `src/content.ts`.
 - AC-PAGE-4: Unconfirmed facts and contact details (phone, email, address, Facebook) stay `TODO` values in `src/content.ts` until the owner confirms real ones. Visitors never see a `TODO` value or its label. In local development (`npm run dev`) they are shown and highlighted, so the owner can find them.
 - AC-PAGE-5: Contact has "message" and "quote" tabs (see 2.2). Book shows the slot picker grouped by day, then the details form (see 2.3).
-- AC-PAGE-6: Privacy states what is collected (inquiry, booking, chat messages in transit), why, that Arihu does not store chats (the AI provider may), and who receives the data. It also says how someone shown or named in a project can ask for a change.
+- AC-PAGE-6: Privacy states what is collected (inquiry, event details, booking, chat messages in transit), why, that Arihu does not store chats (the AI provider may), and who receives the data, including the company that runs the mailbox. It also says how someone shown or named in a project can ask for a change.
 - AC-PAGE-7: Given an unknown URL, when visited, then the 404 page renders with a link home and the SPA does not blank.
 - AC-PAGE-8: The header stays in view on every page, with a lime "Book a consultation" button ("Book" on phones). It is a flat bar at the top of a page and a floating pill once the page scrolls; the page itself does not move. Services and Projects open cards on hover, tap or keyboard. Below 64rem the links and the search button are in a full-screen menu. Search covers pages, services, questions and published projects. The footer links Privacy.
 - AC-PAGE-9: Home shows the next free consultation time from `GET /api/slots/`, in the visitor's own time zone. When the request fails or there are no free slots, Home shows no time and no error, and booking is still one click away.
@@ -83,41 +83,43 @@ Priority: **M** = Must, **S** = Should.
 
 **US-INQ-1 (M)** As a visitor, I want to send a message or request a quote, so that Arihu contacts me.
 
-- AC-INQ-1: Contact form fields are name, email, phone (optional), company (optional), service (optional) and message. The quote form adds a budget range (PHP choices). Both require consent.
+- AC-INQ-1: Contact form fields are name, email, phone (optional), company (optional), service (optional) and message. The quote form adds a budget range (PHP choices) or, for Tabulation Solutions, the event details (AC-INQ-14). Both require consent.
 - AC-INQ-2: Given valid input and consent, when submitted, then the API returns 201 `{id}`, an Inquiry (kind contact|quote, status new) is saved, and the UI shows a success state and clears the form.
-- AC-INQ-3: Given a missing or blank name, email or message, an invalid email, or an over-length field (per serializer caps), when submitted, then the API returns 400 with per-field errors, and the UI shows the errors inline next to the field.
+- AC-INQ-3: Given a missing or blank name, email or message (an event quote needs no message), an invalid email, or an over-length field (per serializer caps), when submitted, then the API returns 400 with per-field errors, and the UI shows the errors inline next to the field.
 - AC-INQ-4: Given consent is not ticked, then the API returns 400 (`consent`) and the client blocks submit with an inline error. The consent text links to `/privacy`.
 - AC-INQ-5: Client-side validation uses the same rules as the serializer (same required fields and caps).
 - AC-INQ-6: Given the hidden `website` honeypot is filled, then the API returns a fake 201 and nothing is saved and no email is sent. The field is not reachable by keyboard or screen reader.
 - AC-INQ-7: Given more than 5 inquiry POSTs per hour from one client IP (real client IP behind nginx, `NUM_PROXIES=1`), then the 6th returns 429 and the UI shows a "try again later" message.
-- AC-INQ-8: Given a saved inquiry, then a staff alert email is sent to `STAFF_EMAIL` (visible in Mailpit) with the kind, name, email and message.
+- AC-INQ-8: Given a saved inquiry, then a staff alert email is sent to `STAFF_EMAIL` (visible in Mailpit) with the kind, name, email, message and any event details. Its reply address is the visitor's.
 - AC-INQ-9: While submitting, the submit button is disabled and shows loading. On a network or 5xx error, the UI shows an error message and keeps the user's input.
 - AC-INQ-10: Public inquiry endpoints need no login or CSRF token.
-- AC-INQ-11: A non-empty `budget` on a contact (non-quote) inquiry returns 400. Optional strings are omitted or `""`; `null` returns 400.
+- AC-INQ-11: A non-empty `budget` on a contact (non-quote) inquiry returns 400, and so do event details on anything but a tabulation quote. Optional strings are omitted or `""`; `null` returns 400.
 - AC-INQ-12: Public endpoints accept JSON only; other content types return 415.
 - AC-INQ-13: Emails are sent after the database commit; a mail failure is logged and the response stays 201.
+- AC-INQ-14: Given the quote form with the service Tabulation Solutions, then it asks for the package, event date, venue, contestants, judges and rounds instead of a budget. Only the event date is required, and it may not have passed (Asia/Manila). The counts are free text, so "10 to 15" is a valid answer.
+- AC-INQ-15: "Get a quote for Basic / Standard / Premium" on Home and Services opens that form with the package chosen (`/contact?form=quote&service=tabulation&package=standard`). Unknown values in the address are ignored.
 
 ### 2.3 Consultation booking
 
 **US-BOOK-1 (M)** As a visitor, I want to pick a free 30-minute slot, so that I can meet Arihu.
 
-- AC-BOOK-1: `GET /api/slots/` returns free 30-minute slots for the next 14 days, built from staff AvailabilityRules, excluding past times and confirmed bookings.
-- AC-BOOK-2: Given the default seed (Mon-Fri 09:00-17:00 Asia/Manila), when slots are requested on a weekday, then 16 slots appear per day, none on Sat/Sun, and none beyond 14 days.
+- AC-BOOK-1: `GET /api/slots/` returns free 30-minute slots for the next 14 days, built from staff AvailabilityRules, excluding times less than 24 hours away, closed days (AC-ADM-13) and confirmed bookings.
+- AC-BOOK-2: Given the default seed (Mon-Fri 09:00-17:00 Asia/Manila), when slots are requested, then an open weekday that is entirely more than 24 hours away has 16 slots, with none on Sat/Sun and none beyond 14 days.
 - AC-BOOK-3: The UI shows slots grouped by day in the visitor's browser time zone, and labels that time zone.
 - AC-BOOK-4: With no available slots, the UI shows an empty state pointing to `/contact`. While loading and on error, the UI shows loading and error states.
-- AC-BOOK-5: The booking form takes the selected slot, name, email, phone (optional), company (optional), topic (service key including "tabulation demo"), notes (optional) and consent (required). The same validation and consent rules apply as AC-INQ-3 and AC-INQ-4.
+- AC-BOOK-5: The booking form takes the selected slot, name, email, a phone or video call (required), phone (required for a phone call, otherwise optional), company (optional), topic (service key including "tabulation demo"), notes (optional) and consent (required). The same validation and consent rules apply as AC-INQ-3 and AC-INQ-4.
 
 **US-BOOK-2 (M)** As a visitor, I want my booking confirmed, so that I know it is reserved.
 
-- AC-BOOK-6: Given a valid free slot, when submitted, then the API returns 201, a Booking (status confirmed, start in UTC) is saved, the UI shows a confirmation with the slot time in the visitor's time zone, and the slot no longer appears in `/api/slots/`.
-- AC-BOOK-7: Given a start that is not a valid slot (bad format, off the 30-minute grid, outside availability hours, in the past, or beyond 14 days), then the API returns 400 and no booking is created. Given a valid slot that already has a confirmed booking (sequential or concurrent), then the API returns 409. Validation uses the shared slots module (`candidate_slots` for the 400 cases, the confirmed-booking check for 409).
+- AC-BOOK-6: Given a valid free slot, when submitted, then the API returns 201, a Booking (status confirmed, start in UTC) is saved, the UI shows a confirmation with the slot time in the visitor's time zone and how the meeting will happen, and the slot no longer appears in `/api/slots/`.
+- AC-BOOK-7: Given a start that is not a valid slot (bad format, off the 30-minute grid, outside availability hours, on a closed day, less than 24 hours away, or beyond 14 days), then the API returns 400 and no booking is created. Given a valid slot that already has a confirmed booking (sequential or concurrent), then the API returns 409. Validation uses the shared slots module (`candidate_slots` for the 400 cases, the confirmed-booking check for 409).
 - AC-BOOK-8: Given two concurrent requests for the same slot, then exactly one gets 201 and the other gets 409, and the UI shows "slot just taken, pick another" and refreshes the slots. Only one confirmed booking exists per start (partial unique constraint).
 - AC-BOOK-9: Given a cancelled booking, then its slot becomes available again.
-- AC-BOOK-10: On success, a confirmation email goes to the visitor and an alert goes to staff. Both show the time in Asia/Manila (with the zone named).
+- AC-BOOK-10: On success, a confirmation email goes to the visitor and an alert goes to staff. Both show the time in Asia/Manila (with the zone named) and a phone or video call. The confirmation tells the visitor to reply to change or cancel, and its reply address is `STAFF_EMAIL`. The alert's reply address is the visitor's. The page says a confirmation was sent only when the mail server took it; otherwise it asks the visitor to note the time and links to `/contact`.
 - AC-BOOK-11: More than 5 booking POSTs per hour from one client returns 429.
-- AC-BOOK-12: Bookings carry the same `website` honeypot as inquiries: a filled honeypot returns a fake 201 `{id: 0, start}` and saves nothing.
+- AC-BOOK-12: Bookings carry the same `website` honeypot as inquiries: a filled honeypot returns a fake 201 `{id: 0, start, emailed: true}` and saves nothing.
 - AC-BOOK-13: `/book?topic=tabulation_demo` preselects the "tabulation demo" topic (target of the Services "Request a demo" CTA).
-- AC-BOOK-14: Each package's "Book Basic / Standard / Premium" link opens `/book` with the Tabulation Solutions topic chosen and Notes starting with "Package: " and the name. A package name in the URL that is not one of the three is ignored.
+- AC-BOOK-14: Replaced by AC-INQ-15. The packages open the event quote instead of the booking page.
 
 ### 2.4 AI chat assistant
 
@@ -140,12 +142,12 @@ Priority: **M** = Must, **S** = Should.
 
 **US-ADM-1 (M)** As staff, I want to manage inquiries, so that I can follow up.
 
-- AC-ADM-1: Given a staff login at `/admin`, the inquiry list shows kind, name, email, company, status and created date; it filters by kind and status and searches by name, email and company.
+- AC-ADM-1: Given a staff login at `/admin`, the inquiry list shows kind, name, email, company, event date, status and created date, and can be sorted by event date; it filters by kind and status and searches by name, email and company.
 - AC-ADM-2: Staff can change an inquiry's status among new, in_progress and closed and save it.
 
 **US-ADM-2 (M)** As staff, I want to manage bookings and availability.
 
-- AC-ADM-3: The booking list shows start (shown in Asia/Manila), name, email, topic and status, and filters by status.
+- AC-ADM-3: The booking list shows start (shown in Asia/Manila), name, email, phone or video call, phone, topic and status, and filters by status.
 - AC-ADM-4: Staff can cancel a booking by setting its status to cancelled; the slot reappears per AC-BOOK-9.
 - AC-ADM-5: Staff can add, edit and delete AvailabilityRules (weekday, start time, end time); changes take effect on the next `/api/slots/` call.
 - AC-ADM-6: A seed command creates the default rules Mon-Fri 09:00-17:00 and is safe to run twice (no duplicates).
@@ -158,6 +160,11 @@ Priority: **M** = Must, **S** = Should.
 - AC-ADM-10: A hidden project never appears in `GET /api/projects/`. Deleting a project, or replacing its picture, also deletes the old picture file.
 - AC-ADM-11: Projects and their pictures are still there after `docker compose down` and `docker compose up --build`.
 - AC-ADM-12: The admin is titled "Arihu IT Solutions" instead of "Django administration".
+
+**US-ADM-4 (M)** As staff, I want to close days, so that nobody books a consultation on a holiday.
+
+- AC-ADM-13: Staff can add, edit and delete closed days (a date and an optional reason). A closed day has no slots from the next `/api/slots/` call. Bookings already made on it stay.
+- AC-ADM-14: The list starts with the official non-working days from 30 December 2026 to 31 December 2027 (Proclamations No. 1006 and 1427). A day that staff delete does not come back after a restart. Staff add Eid'l Fitr and Eid'l Adha once their dates are proclaimed.
 
 ### 2.6 Choice of AI provider for the chat
 
@@ -175,10 +182,11 @@ Priority: **M** = Must, **S** = Should.
 ## 3. Non-functional requirements
 
 **Security**
-- NFR-SEC-1: Secrets (`SECRET_KEY`, DB password, `ANTHROPIC_API_KEY`) come only from env. `.env` is git-ignored; `.env.example` holds placeholders only.
+- NFR-SEC-1: Secrets (`SECRET_KEY`, DB password, mailbox password, AI provider keys) come only from env. `.env` is git-ignored; `.env.example` holds placeholders only.
 - NFR-SEC-2: `DEBUG` is off in docker-compose. `ALLOWED_HOSTS` is set explicitly and requests with a foreign Host header are rejected.
 - NFR-SEC-3: Public endpoints enforce length caps and throttles (inquiries 5/h, bookings 5/h, chat 30/h) using the real client IP behind nginx.
 - NFR-SEC-4: There is a single origin (nginx proxies `/api/` and `/admin/`); no wildcard CORS.
+- NFR-SEC-5: The mailbox password is only sent over an encrypted connection: port 465 is encrypted from the start, and on any other port the connection must switch to TLS before the sign-in, or nothing is sent.
 
 **Privacy (PH Data Privacy Act)**
 - NFR-PRIV-1: Explicit consent is stored (`consent=true`) with each inquiry and booking, and the consent text links to the privacy page.
@@ -196,6 +204,7 @@ Priority: **M** = Must, **S** = Should.
 - NFR-RUN-2: Backend tests run with `pytest` without Docker (SQLite fallback). The Anthropic client is mocked and no test spends API money.
 - NFR-RUN-3: Frontend `lint`, `typecheck` and `npm test` pass. Playwright covers the quote, contact and booking flows, chat offline, chat streaming (mocked via `page.route`) and axe on every page.
 - NFR-RUN-4: All visible copy and TODO markers live in `src/content.ts` (and `chat/prompt.py` for the assistant) so the user can edit them.
+- NFR-RUN-5: Mailpit catches every email until `.env` names a real mail server (`EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`). Switching needs no code change.
 
 ## 4. Open questions (none blocking)
 

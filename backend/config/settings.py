@@ -102,7 +102,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 if env("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = env("EMAIL_HOST")
-    EMAIL_PORT = int(env("EMAIL_PORT") or 1025)
+    EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+    EMAIL_PORT = int(env("EMAIL_PORT") or (587 if EMAIL_HOST_USER else 1025))
+    # A mailbox password never travels in the clear: port 465 is encrypted from the start,
+    # any other port must switch to encryption before the sign-in.
+    EMAIL_USE_SSL = EMAIL_PORT == 465
+    EMAIL_USE_TLS = bool(EMAIL_HOST_USER) and not EMAIL_USE_SSL
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 EMAIL_TIMEOUT = 10

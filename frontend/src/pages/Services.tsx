@@ -63,13 +63,20 @@ export default function Services() {
 
         <div className="chapter split on-anthracite">
           <h3 className="title">{t.bookingTitle}</h3>
-          <ol className="terms">
-            {t.bookingSteps.map((s) => (
-              <li key={s} className="statement">
-                {s}
-              </li>
-            ))}
-          </ol>
+          <div>
+            <ol className="terms">
+              {t.bookingSteps.map((s) => (
+                <li key={s} className="statement">
+                  {s}
+                </li>
+              ))}
+            </ol>
+            <p className="actions">
+              <Link to={t.quoteHref} className="btn">
+                {t.quoteCta}
+              </Link>
+            </p>
+          </div>
         </div>
       </section>
     </>

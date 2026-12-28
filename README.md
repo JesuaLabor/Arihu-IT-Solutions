@@ -29,7 +29,7 @@ Prerequisite: Docker with the Compose plugin.
 |------|-----|
 | Site | http://localhost:8080 |
 | Admin | http://localhost:8080/admin/ |
-| Mailpit (catches all outgoing email) | http://localhost:8025 |
+| Mailpit (catches all email until you set up [real email](#real-email)) | http://localhost:8025 |
 
 Ports are bound to `127.0.0.1` only.
 
@@ -119,13 +119,52 @@ Notes:
 - Keep keys only in `.env`, which git ignores. Never paste them anywhere else.
 - Privacy: your chat provider receives visitors' messages. DeepSeek says it processes and stores personal data in China. Update the Privacy page TODO in `frontend/src/content.ts` to name the provider you use (Philippine Data Privacy Act).
 
+## Real email
+
+Until you do this, Mailpit catches every email: you get no alerts in your own inbox and clients get no confirmations, although the booking page says one was sent. Do it before real visitors use the site.
+
+You need two addresses: a mailbox only for the website, which sends the emails, and the inbox you read every day.
+
+1. Add these lines to `.env`. Each name should appear only once, so replace the `DEFAULT_FROM_EMAIL` and `STAFF_EMAIL` lines that are already there.
+   ```sh
+   EMAIL_HOST=smtp.gmail.com
+   EMAIL_HOST_USER=the-website-mailbox@gmail.com
+   EMAIL_HOST_PASSWORD='the app password of that mailbox'
+   DEFAULT_FROM_EMAIL='Arihu IT Solutions <the-website-mailbox@gmail.com>'
+   STAFF_EMAIL=the-inbox-you-read@gmail.com
+   ```
+2. Apply them:
+   ```sh
+   docker compose up -d --wait backend
+   ```
+3. Send yourself a test. No message means it was sent. If it fails, the last line shows why.
+   ```sh
+   docker compose exec backend python manage.py sendtestemail you@example.com
+   ```
+
+Notes:
+
+- Gmail needs an app password, not your normal one. Turn on 2-Step Verification, then make one at https://myaccount.google.com/apppasswords and type its 16 letters without the spaces. Changing your Google password cancels it, so make a new one then.
+- For another mail service, ask it for its SMTP server name. The port is 587; set `EMAIL_PORT=465` if the service asks for that. Both are encrypted, and your password is never sent without encryption.
+- Keep the single quotes around the password. Without them, a `$` or `#` in it can be read wrongly.
+- `DEFAULT_FROM_EMAIL` is the sender. Use the address of the website's mailbox.
+- Why two addresses: when an alert comes from your own Gmail address, Gmail's Reply button answers yourself instead of the client. If you must use one address, click the client's address inside the alert instead of Reply. A separate mailbox also keeps your own mail safe if the app password ever leaks.
+- `STAFF_EMAIL` gets the alerts. Clients see it too: it is where a reply to their booking confirmation goes.
+- Every message and booking is saved in the admin even when its email fails. To look for failures: `docker compose logs backend | grep "email failed"`.
+- To go back to Mailpit, remove the three `EMAIL_` lines and run step 2 again.
+
 ## Staff guide (Django admin)
 
 Sign in at `/admin/`. Times are shown in Asia/Manila.
 
 - **Inquiries.** Every contact and quote form lands here, newest first. Filter by status, kind or service. Search by name, email or company. Change the status (New, In progress, Closed) straight from the list.
-- **Bookings.** View each consultation (start, name, email, topic, status). To cancel, set the status to Cancelled and save. This frees the slot for new bookings.
-- **Availability rules.** Each rule is a weekday (0 = Monday ... 6 = Sunday) plus a start and end time in Manila time. Visitors see 30-minute slots, up to 14 days ahead.
+  - An event quote also has the package, date, venue, contestants, judges and rounds. Click "Event date" at the top of the list to sort by it.
+  - Reply to the alert email and your answer goes to the client. This needs the two addresses from [Real email](#real-email); check the To line the first time.
+- **Bookings.** View each consultation (start, name, email, phone or video call, phone, topic, status).
+  - For a phone call, call the number at the booked time. For a video call, email the client a link before it starts.
+  - Clients change or cancel by replying to their confirmation, which goes to `STAFF_EMAIL`.
+  - To cancel, set the status to Cancelled and save. This frees the slot but does not email the client, so tell them yourself.
+- **Availability rules.** Each rule is a weekday (0 = Monday ... 6 = Sunday) plus a start and end time in Manila time. Visitors see 30-minute slots, from 24 hours to 14 days ahead.
   - Defaults are Mon-Fri 09:00-17:00. They are seeded at startup only when no rules exist.
   - If you delete all rules, the defaults come back on the next backend restart.
 - **Projects.** What you add here shows on the `/projects` page.
@@ -139,7 +178,10 @@ Sign in at `/admin/`. Times are shown in Asia/Manila.
   - Pictures: JPG, PNG or WebP, up to 15 MB and 60 megapixels. They are shrunk for the web, and hidden photo data such as the location is removed.
   - Name a client or show people only with their permission; for anyone under 18, a parent's.
   - Hiding a project takes it off the page, but its picture can still be opened by its address. Delete the project to remove both.
-- **Holidays are not blocked automatically.** Cancel affected bookings, or edit the rules, by hand.
+- **Closed days.** Nobody can book a consultation on these days.
+  - The list already has the official non-working days up to 31 December 2027. Delete a day to work on it, and add your own days off.
+  - Add Eid'l Fitr and Eid'l Adha when their dates are announced, and the holidays of 2028 before that year.
+  - Consultations already booked on a day stay booked. Cancel them yourself if you need to.
 
 ## Editing content
 
@@ -223,10 +265,10 @@ npx playwright install chromium
 npm run e2e
 ```
 
-`real-posts.spec.ts` sends test messages, books a free time and empties the Mailpit inbox. To leave your own data alone, run everything except that file:
+`real-posts.spec.ts` sends test messages, books a free time and empties the Mailpit inbox. Never run it while `.env` has a real mailbox: it would send real emails. To leave your own data alone, run everything except that file:
 
 ```sh
-npx playwright test mocked motion pages projects sign smoke
+npx playwright test chat header mocked motion pages projects sign smoke
 ```
 
 Set `E2E_BASE_URL` and `E2E_MAILPIT_URL` to test another copy (defaults `http://localhost:8080` and `http://localhost:8025/api/v1`).
@@ -270,7 +312,7 @@ This setup is for local Docker. Before you put it on the internet:
 - [ ] Set a unique `SECRET_KEY`. Settings fall back to an insecure dev key when it is empty.
 - [ ] Serve over HTTPS. Add HSTS, secure cookies and `CSRF_TRUSTED_ORIGINS` (not set in `settings.py` yet). If HTTPS ends in front of nginx, make `nginx.conf` pass on that proxy's `X-Forwarded-Proto`, or link previews point to `http://`. Set `ALLOWED_HOSTS` to your domain; without it, link previews are missing too.
 - [ ] Set `NUM_PROXIES` to the real number of proxies in front of Django. nginx counts as one. A wrong value lets visitors dodge or hit the throttle.
-- [ ] Configure real SMTP with `EMAIL_HOST` (and `EMAIL_PORT`). In compose it points to Mailpit, and with no `EMAIL_HOST` emails only print to logs. Set real `DEFAULT_FROM_EMAIL` and `STAFF_EMAIL`.
+- [ ] Set up [real email](#real-email).
 - [ ] If another proxy or load balancer sits in front of nginx, pass on the visitor's real address (`real_ip` in `nginx.conf`). The limits count per address, so otherwise all visitors share one.
 - [ ] Set a memory limit on the backend container (about 1.5 GB), so several large picture uploads at once cannot use up the server's memory.
 - [ ] Use a Redis cache so throttling is atomic. The database cache can lose updates under load.

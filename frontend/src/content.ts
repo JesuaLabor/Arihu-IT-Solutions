@@ -1,4 +1,4 @@
-import type { BudgetKey, ServiceKey, TopicKey } from './api'
+import type { BudgetKey, MeetingKey, PackageKey, ServiceKey, TopicKey } from './api'
 
 // All visible copy lives here. Items marked TODO are unconfirmed drafts.
 
@@ -70,6 +70,18 @@ export const budgetOptions: { key: BudgetKey; label: string }[] = [
   { key: 'over_500k', label: 'Over ₱500,000' },
   { key: 'not_sure', label: 'Not sure yet' },
 ]
+
+/** `next` tells the visitor what happens; the confirmation email says the same (bookings/views.py). */
+export const meetingOptions: { key: MeetingKey; label: string; next: string }[] = [ // TODO: confirm both
+  { key: 'phone', label: 'Phone call', next: 'We will call you on the phone number you gave us.' },
+  { key: 'video', label: 'Video call', next: 'We will email you the link for the video call before it starts.' },
+]
+
+/** The extra fields of a tabulation quote. */
+export const eventForm = {
+  title: 'Your event',
+  hint: 'If the date is not fixed, give your best guess. For several days, give the first. Leave out what you do not know yet.',
+}
 
 export const home = {
   title: ['IT for schools,', 'barangays and LGUs.'], // TODO: confirm headline
@@ -197,6 +209,7 @@ export const tabulation = {
   ],
   packages: [
     {
+      key: 'basic' as PackageKey,
       name: 'Basic',
       ground: 'on-offwhite',
       bestFor: 'School, barangay or small organization pageant (up to 15 contestants, 3–5 judges, 2–3 rounds)',
@@ -204,6 +217,7 @@ export const tabulation = {
       price: '₱3,000 – ₱6,000',
     },
     {
+      key: 'standard' as PackageKey,
       name: 'Standard',
       ground: 'on-anthracite',
       bestFor: 'Municipal pageant, college intramurals, fiesta queen',
@@ -211,6 +225,7 @@ export const tabulation = {
       price: '₱8,000 – ₱15,000',
     },
     {
+      key: 'premium' as PackageKey,
       name: 'Premium',
       ground: 'on-lime',
       bestFor: 'City or provincial pageant, multi-day events with cuts (e.g. Top 10 → Top 5)',
@@ -237,6 +252,9 @@ export const tabulation = {
   ],
   demoCta: 'Request a demo',
   demoHref: '/book?topic=tabulation_demo',
+  quoteCta: 'Send your event details',
+  quoteHref: '/contact?form=quote&service=tabulation',
+  packageCta: (name: string) => `Get a quote for ${name}`,
 }
 
 export const projects = {
@@ -316,7 +334,7 @@ export const faq = {
       id: 'reserve',
       q: 'How do I reserve a date for my event?',
       a: 'Send your event date, venue, and number of contestants, judges and rounds. We send a quotation, and a 50% down payment reserves your date. The balance is paid on event day, before results are released.',
-      link: { to: '/services#tabulation', label: 'Payment and booking' },
+      link: { to: tabulation.quoteHref, label: tabulation.quoteCta },
     },
     {
       id: 'event-day',
@@ -327,7 +345,7 @@ export const faq = {
     {
       id: 'consultation',
       q: 'How do I book a consultation?',
-      a: 'Pick a free 30-minute time on the booking page. It shows times in your own time zone and sends you a confirmation by email.',
+      a: 'Pick a free 30-minute time on the booking page, at least a day ahead, and choose a phone or video call. It shows times in your own time zone and sends you a confirmation by email.',
       link: { to: '/book', label: 'Book a consultation' },
     },
     {
@@ -343,10 +361,10 @@ export const privacy = {
   title: 'Privacy notice',
   intro: 'This notice explains how Arihu IT Solutions handles personal data collected through this website, in line with the Philippine Data Privacy Act.',
   sections: [
-    { heading: 'What we collect', text: 'Contact and quote forms: your name, email, optional phone and company, service, budget range and message. Consultation bookings: the same details plus the chosen time, topic and notes. Chat: the messages you type into the chat assistant. We also store that you agreed to this notice.' },
+    { heading: 'What we collect', text: 'Contact and quote forms: your name, email, optional phone and company, service, budget range and message, and for an event its date, venue, package and the number of contestants, judges and rounds. Consultation bookings: your name, email, phone number (optional for a video call), optional company, the chosen time, phone or video, the topic and your notes. Chat: the messages you type into the chat assistant. We also store that you agreed to this notice.' },
     { heading: 'Why we collect it', text: 'To reply to your inquiry, prepare a quotation, hold your consultation slot and answer your questions.' },
     { heading: 'Arihu does not store chat messages', text: 'Chat messages are sent through our server to the AI provider Arihu uses to generate replies: Anthropic (Claude), Google (Gemini), xAI (Grok), OpenAI (ChatGPT) or DeepSeek. The first four are based in the United States and DeepSeek in China, so chat text may be processed outside the Philippines. Arihu does not store chats, but the AI provider may keep messages for a time under its own policy. Please do not share sensitive personal details in chat.' }, // TODO: name the provider you have configured (CHAT_PROVIDER), or your openai_compatible vendor and its country
-    { heading: 'Who receives your data', text: 'Arihu staff receive inquiries and bookings by email and in our admin system. The AI provider receives chat text only. We do not sell your data. This website loads its fonts from our own server, not from third parties.' },
+    { heading: 'Who receives your data', text: 'Arihu staff receive inquiries and bookings by email and in our admin system, and the company that runs our mailbox carries that email. The AI provider receives chat text only. We do not sell your data. This website loads its fonts from our own server, not from third parties.' },
     { heading: 'Your rights and contact', text: 'You may ask to see, correct or delete your data. Contact us through the Contact page. If a project on this website shows or names you and you want that changed, contact us.' }, // TODO: add data protection officer contact and retention period
   ],
 }

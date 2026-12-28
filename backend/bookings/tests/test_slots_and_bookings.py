@@ -5,18 +5,20 @@ import pytest
 from django.core import mail
 from rest_framework.test import APIClient
 
-from bookings.models import AvailabilityRule, Booking
+from bookings.models import AvailabilityRule, Booking, ClosedDay
 from bookings.slots import available_slots, candidate_slots, fmt
 
-# Monday 2026-12-28 00:00 Manila = Sunday 16:00Z
-NOW = datetime(2026, 12, 27, 16, 0, tzinfo=UTC)
+# Sunday 2026-12-27 00:00 Manila: with a day's notice, everything from Monday on is free.
+NOW = datetime(2026, 12, 26, 16, 0, tzinfo=UTC)
 BODY = {
-    "name": "Ana", "email": "ana@example.ph", "topic": "cloud", "consent": True, "website": "",
+    "name": "Ana", "email": "ana@example.ph", "meeting": "video", "topic": "cloud",
+    "consent": True, "website": "",
 }  # fmt: skip
 
 
 @pytest.fixture(autouse=True)
 def rules(db):
+    ClosedDay.objects.all().delete()  # the official holidays, added by a migration
     for d in range(5):
         AvailabilityRule.objects.create(weekday=d, start_time=time(9), end_time=time(17))
 
@@ -49,11 +51,29 @@ def test_no_weekend_and_window_edge():
     assert len(s) == 10 * 16
 
 
-def test_past_excluded():
-    now = slot(hour_utc=1) + timedelta(minutes=1)
-    s = candidate_slots(now)
-    assert slot(hour_utc=1) not in s
-    assert min(s) == slot(hour_utc=1, day_offset=0) + timedelta(minutes=30)
+def test_first_slot_needs_a_days_notice():
+    assert min(candidate_slots(slot())) == slot(1)
+    assert min(candidate_slots(slot() + timedelta(minutes=1))) == slot(1) + timedelta(minutes=30)
+
+
+def test_no_slots_on_a_closed_day():
+    ClosedDay.objects.create(date=slot(1).date())
+    s = candidate_slots(NOW)
+    assert len(s) == 9 * 16
+    assert not [x for x in s if x.date() == slot(1).date()]
+
+
+@pytest.mark.parametrize("why", ["too soon", "closed"])
+def test_too_soon_or_closed_cannot_be_booked(client, monkeypatch, why):
+    now = NOW
+    if why == "closed":
+        ClosedDay.objects.create(date=slot().date())
+    else:
+        now = slot() - timedelta(hours=23, minutes=59)
+    monkeypatch.setattr("django.utils.timezone.now", lambda: now)
+    r = client.post("/api/bookings/", {**BODY, "start": fmt(slot())}, format="json")
+    assert r.status_code == 400 and "start" in r.json()
+    assert Booking.objects.count() == 0
 
 
 def test_overlapping_rules_deduplicated():
@@ -77,15 +97,36 @@ def test_slots_endpoint(client, frozen):
     assert r.json()[0] == {"start": "2026-12-28T01:00:00Z"}
 
 
-def test_booking_created_with_emails(client, frozen, django_capture_on_commit_callbacks):
-    with django_capture_on_commit_callbacks(execute=True):
-        r = client.post("/api/bookings/", {**BODY, "start": fmt(slot())}, format="json")
+@pytest.mark.parametrize(
+    ("meeting", "label", "text"),
+    [
+        ("phone", "Phone call", "We will call you on the phone number you gave us."),
+        ("video", "Video call", "We will email you the link for the video call"),
+    ],
+)
+def test_booking_created_with_emails(client, frozen, meeting, label, text):
+    body = {**BODY, "start": fmt(slot()), "meeting": meeting, "phone": "0917 000 0000"}
+    r = client.post("/api/bookings/", body, format="json")
     assert r.status_code == 201
-    assert r.json() == {"id": Booking.objects.get().pk, "start": "2026-12-28T01:00:00Z"}
-    assert [m.to for m in mail.outbox] == [["staff@arihu.example"], ["ana@example.ph"]]
-    visitor = mail.outbox[1]
+    b = Booking.objects.get()
+    assert r.json() == {"id": b.pk, "start": "2026-12-28T01:00:00Z", "emailed": True}
+    assert b.meeting == meeting
+    staff, visitor = mail.outbox
+    assert (staff.to, staff.reply_to) == (["staff@arihu.example"], ["ana@example.ph"])
+    assert (visitor.to, visitor.reply_to) == (["ana@example.ph"], ["staff@arihu.example"])
+    assert "Ana" in staff.body and f"Meeting: {label}\n" in staff.body
     assert "09:00 AM" in visitor.body and "Asia/Manila" in visitor.body
-    assert "Ana" not in visitor.body and "Ana" in mail.outbox[0].body
+    assert text in visitor.body and "To change the time or cancel, reply" in visitor.body
+    # Nothing the visitor typed: anyone can book with someone else's address.
+    assert "Ana" not in visitor.body and "0917" not in visitor.body
+
+
+def test_a_phone_call_needs_a_number(client, frozen):
+    body = {**BODY, "start": fmt(slot()), "meeting": "phone"}
+    for phone in ({}, {"phone": "  "}):
+        r = client.post("/api/bookings/", {**body, **phone}, format="json")
+        assert r.status_code == 400
+        assert r.json() == {"phone": ["Please enter a phone number, so we can call you."]}
 
 
 @pytest.mark.parametrize(
@@ -104,8 +145,11 @@ def test_bad_start_400(client, frozen, start):
 
 @pytest.mark.parametrize(
     "patch",
-    [{"consent": False}, {"topic": "x"}, {"name": ""}, {"email": "x"}, {"notes": "n" * 2001}],
-)
+    [
+        {"consent": False}, {"topic": "x"}, {"name": ""}, {"email": "x"}, {"notes": "n" * 2001},
+        {"meeting": ""}, {"meeting": "x"},
+    ],
+)  # fmt: skip
 def test_field_validation_400(client, frozen, patch):
     r = client.post("/api/bookings/", {**BODY, "start": fmt(slot()), **patch}, format="json")
     assert r.status_code == 400 and "start" not in r.json()
@@ -136,10 +180,9 @@ def test_cancelled_slot_can_be_rebooked(client, frozen):
     assert r.status_code == 201
 
 
-def test_honeypot(client, frozen, django_capture_on_commit_callbacks):
-    with django_capture_on_commit_callbacks(execute=True):
-        r = client.post("/api/bookings/", {"start": "x", "website": "bot"}, format="json")
-    assert r.status_code == 201 and r.json() == {"id": 0, "start": "x"}
+def test_honeypot(client, frozen):
+    r = client.post("/api/bookings/", {"start": "x", "website": "bot"}, format="json")
+    assert r.status_code == 201 and r.json() == {"id": 0, "start": "x", "emailed": True}
     assert Booking.objects.count() == 0 and mail.outbox == []
 
 
@@ -151,26 +194,28 @@ def test_415_and_throttle(client, frozen):
     assert client.post("/api/bookings/", {}, format="json").status_code == 429
 
 
-def test_visitor_email_failure_still_201_and_staff_mailed(
-    client, frozen, django_capture_on_commit_callbacks, monkeypatch
+@pytest.mark.parametrize(
+    ("fails", "emailed", "reached"),
+    [
+        ("ana@example.ph", False, ["staff@arihu.example"]),
+        ("staff@arihu.example", True, ["ana@example.ph"]),
+    ],
+)
+def test_email_failure_still_201_and_is_told(
+    client, frozen, monkeypatch, caplog, fails, emailed, reached
 ):
-    real = mail.send_mail
+    real = mail.EmailMessage.send
 
-    def flaky(subject, body, sender, to, **kw):
-        if to == ["ana@example.ph"]:
-            raise OSError("smtp down")
-        return real(subject, body, sender, to, **kw)
+    def flaky(self, *a, **kw):
+        if self.to == [fails]:
+            raise OSError(f"smtp down for {fails}")
+        return real(self, *a, **kw)
 
-    monkeypatch.setattr("bookings.views.send_mail", flaky)
-    with django_capture_on_commit_callbacks(execute=True):
-        r = client.post("/api/bookings/", {**BODY, "start": fmt(slot())}, format="json")
-    assert r.status_code == 201
-    assert [m.to for m in mail.outbox] == [["staff@arihu.example"]]
-
-
-def test_now_exactly_on_slot_excluded():
-    assert slot() not in candidate_slots(slot())
-    assert slot(hour_utc=2) in candidate_slots(slot())
+    monkeypatch.setattr(mail.EmailMessage, "send", flaky)
+    r = client.post("/api/bookings/", {**BODY, "start": fmt(slot())}, format="json")
+    assert r.status_code == 201 and r.json()["emailed"] is emailed
+    assert [m.to for m in mail.outbox] == [reached]
+    assert "OSError" in caplog.text and "@" not in caplog.text  # no address in the log
 
 
 def test_window_end_exclusive():

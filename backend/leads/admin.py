@@ -8,6 +8,7 @@ class InquiryAdmin(admin.ModelAdmin):
     list_display = (
         "created_at",
         "kind",
+        "event_date",
         "name",
         "email",
         "company",

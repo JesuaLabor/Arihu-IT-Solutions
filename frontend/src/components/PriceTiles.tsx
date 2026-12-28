@@ -17,7 +17,7 @@ export function PriceTiles({ children }: { children: ReactNode }) {
               <li key={i}>{i}</li>
             ))}
           </ul>
-          <Link to={`/book?topic=tabulation&package=${p.name}`}>Book {p.name}</Link>
+          <Link to={`${tabulation.quoteHref}&package=${p.key}`}>{tabulation.packageCta(p.name)}</Link>
         </article>
       ))}
     </div>
