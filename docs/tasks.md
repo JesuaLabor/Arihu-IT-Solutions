@@ -94,7 +94,7 @@ Three devs build in parallel without seeing each other's work. Everything you ne
   - `backend`: built from `./backend`. Healthcheck is a Python urllib GET of `http://localhost:8000/api/slots/`. `depends_on` db `service_healthy`.
   - `web`: built from `./frontend`, `8080:80`. `depends_on` backend `service_healthy`.
   - `mailpit`: `axllent/mailpit`, publishes `8025:8025`. SMTP 1025 stays internal.
-- `env_file: .env` (required). The README and CI both run `cp .env.example .env` first, and `.env.example` must work as-is.
+- `env_file: .env` (required) on `backend` only; `db` gets just its three `POSTGRES_*` values. The README and CI both run `cp .env.example .env` first, and `.env.example` must work as-is.
 - `.dockerignore` files:
   - `frontend/.dockerignore` lists only `node_modules dist playwright-report test-results`. Keep `e2e/` and the configs in the build context, because `tsc -b` needs them.
   - `backend/.dockerignore` lists `.venv __pycache__ db.sqlite3 staticfiles .pytest_cache .ruff_cache`.

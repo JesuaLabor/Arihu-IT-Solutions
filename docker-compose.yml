@@ -1,7 +1,11 @@
 services:
   db:
     image: postgres:17-alpine
-    env_file: .env
+    # Only what Postgres needs, read from .env, so the AI keys stay out of this container.
+    environment:
+      POSTGRES_DB:
+      POSTGRES_USER:
+      POSTGRES_PASSWORD:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
